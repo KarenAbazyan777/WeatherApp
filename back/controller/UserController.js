@@ -9,12 +9,31 @@ const RESET_TOKEN_TTL_MS = 60 * 60 * 1000; // 1 hour
 const VERIFY_TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const { CLIENT_URL } = require('../config'); // frontend address used in email links
 
-// Accepts only a normal, non-empty string. Anything else (an object like
-// {"$gt": ""}, a number, a huge text) returns null, so it never reaches a query.
-const cleanPlace = (place) => {
-    if (typeof place !== 'string') return null;
-    const trimmed = place.trim();
-    return trimmed && trimmed.length <= 100 ? trimmed : null;
+// Accepts only a normal, non-empty string of at most `max` characters.
+// Anything else (an object like {"$gt": ""}, a number, a huge text) returns null,
+// so it never reaches a query or a method like .toLowerCase().
+const cleanText = (value, max) => {
+    if (typeof value !== 'string') return null;
+    const trimmed = value.trim();
+    return trimmed && trimmed.length <= max ? trimmed : null;
+};
+const cleanPlace = (place) => cleanText(place, 100);
+const cleanEmail = (email) => {
+    const clean = cleanText(email, 254);
+    return clean ? clean.toLowerCase() : null;
+};
+
+// Passwords are not trimmed (a space can be part of a password).
+// bcrypt uses only the first 72 bytes, so longer passwords are refused.
+const isPassword = (value) =>
+    typeof value === 'string' && value.length >= 6 && Buffer.byteLength(value) <= 72;
+
+// Same rule as the frontend: letters of any language, spaces and , . ' -
+// (so a name can't carry HTML or a link into the confirmation email)
+const NAME = /^[\p{L} ,.'-]{1,50}$/u;
+const cleanName = (value) => {
+    const clean = cleanText(value, 50);
+    return clean && NAME.test(clean) ? clean : null;
 };
 
 // Only a hash of the reset token is stored, like a password.
@@ -47,16 +66,18 @@ const startEmailVerification = async (user) => {
 class UserController {
     async signup(req,res,next) {
         try {
-            const {username,userlname,useremail,userpassword} = req.body;
+            const username = cleanName(req.body.username);
+            const userlname = cleanName(req.body.userlname);
+            const email = cleanEmail(req.body.useremail);
+            const {userpassword} = req.body;
 
-            if (!username || !userlname || !useremail || !userpassword) {
-                return res.status(400).json({message: "All fields are required"});
+            if (!username || !userlname || !email) {
+                return res.status(400).json({message: "First name, last name and email are required (names: letters only)"});
             }
-            if (userpassword.length < 6) {
-                return res.status(400).json({message: "Password must be at least 6 characters"});
+            if (!isPassword(userpassword)) {
+                return res.status(400).json({message: "Password must be 6 to 72 characters"});
             }
 
-            const email = useremail.toLowerCase().trim();
             const candidate = await User.findOne({useremail: email});
             if(candidate){
                 return res.status(409).json({message:"User with this email already exists"});
@@ -73,18 +94,24 @@ class UserController {
                 emailSent: sent,
             });
         } catch (error) {
+            // Two sign-ups with the same email at the same moment: both passed
+            // findOne, and the unique index stopped the second one.
+            if (error.code === 11000) {
+                return res.status(409).json({message:"User with this email already exists"});
+            }
             next(error);
         }
     }
 
     async signin(req,res,next) {
         try {
-            const {useremail,userpassword} = req.body;
-            if (!useremail || !userpassword) {
+            const email = cleanEmail(req.body.useremail);
+            const {userpassword} = req.body;
+            if (!email || typeof userpassword !== 'string' || !userpassword) {
                 return res.status(400).json({message: "Email and password are required"});
             }
 
-            const user = await User.findOne({useremail: useremail.toLowerCase().trim()}).select('+userpassword');
+            const user = await User.findOne({useremail: email}).select('+userpassword');
             const validPassword = user && await bcrypt.compare(userpassword, user.userpassword);
 
             if(!validPassword){
@@ -198,9 +225,14 @@ class UserController {
                 return res.status(400).json({message: "This link is invalid or has expired"});
             }
 
+            // The link is kept (until it expires) after it is used, so opening it
+            // again says "already confirmed" instead of "invalid link". This also
+            // covers email scanners that open links before the user does.
+            if (user.isVerified) {
+                return res.json({message: "Email already confirmed. You can sign in.", alreadyVerified: true});
+            }
+
             user.isVerified = true;
-            user.verifyToken = undefined;
-            user.verifyExpires = undefined;
             await user.save();
 
             return res.json({message: "Email confirmed. You can sign in now."});
@@ -212,15 +244,15 @@ class UserController {
     // "Send the email again" (lost email or expired link).
     async resendverification(req,res,next) {
         try {
-            const {useremail} = req.body;
-            if (typeof useremail !== 'string' || !useremail) {
+            const email = cleanEmail(req.body.useremail);
+            if (!email) {
                 return res.status(400).json({message: "Email is required"});
             }
 
             // Same answer in every case, so this can't be used to find accounts.
             const answer = {message: "If this account needs confirmation, a new link was sent"};
 
-            const user = await User.findOne({useremail: useremail.toLowerCase().trim()});
+            const user = await User.findOne({useremail: email});
             if (user && user.isVerified === false) {
                 const sent = await startEmailVerification(user);
                 if (!sent) {
@@ -236,8 +268,8 @@ class UserController {
     // Step 1: user enters email, we email them a one-time link.
     async forgotpassword(req,res,next) {
         try {
-            const {useremail} = req.body;
-            if (!useremail) {
+            const email = cleanEmail(req.body.useremail);
+            if (!email) {
                 return res.status(400).json({message: "Email is required"});
             }
 
@@ -245,7 +277,7 @@ class UserController {
             // so nobody can use this form to find registered emails.
             const answer = {message: "If this email is registered, a reset link was sent"};
 
-            const user = await User.findOne({useremail: useremail.toLowerCase().trim()});
+            const user = await User.findOne({useremail: email});
             if (!user) {
                 return res.json(answer);
             }
@@ -273,8 +305,8 @@ class UserController {
     async resetpassword(req,res,next) {
         try {
             const {token,userpassword} = req.body;
-            if (!token || !userpassword || userpassword.length < 6) {
-                return res.status(400).json({message: "Token and password (6+ chars) are required"});
+            if (typeof token !== 'string' || !token || !isPassword(userpassword)) {
+                return res.status(400).json({message: "Token and password (6 to 72 characters) are required"});
             }
 
             const user = await User.findOne({

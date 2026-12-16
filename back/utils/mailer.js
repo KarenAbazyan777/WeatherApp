@@ -90,6 +90,15 @@ const sendViaBrevo = async ({ to, subject, text, html }) => {
     }
 };
 
+// Text put into the HTML of an email must not be read as HTML:
+// a username like <a href="...">Click</a> must show as plain characters.
+const escapeHtml = (value) => String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 // One email = a short text + one button-link.
 const sendLinkEmail = async ({ to, subject, intro, buttonText, link, outro }) => {
     if (mode === 'console') {
@@ -98,11 +107,15 @@ const sendLinkEmail = async ({ to, subject, intro, buttonText, link, outro }) =>
     }
 
     const text = `${intro}\n\n${link}\n\n${outro}`;
+    const e = {
+        intro: escapeHtml(intro), buttonText: escapeHtml(buttonText),
+        link: escapeHtml(link), outro: escapeHtml(outro),
+    };
     const html = `<div style="font-family:Segoe UI,Arial,sans-serif;font-size:16px;color:#0f172a;max-width:480px">
-                 <p>${intro}</p>
-                 <p><a href="${link}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#1f6feb;color:#fff;text-decoration:none;font-weight:600">${buttonText}</a></p>
-                 <p style="color:#475569;font-size:14px">Or open this link: <a href="${link}">${link}</a></p>
-                 <p style="color:#475569;font-size:14px">${outro}</p>
+                 <p>${e.intro}</p>
+                 <p><a href="${e.link}" style="display:inline-block;padding:12px 22px;border-radius:999px;background:#1f6feb;color:#fff;text-decoration:none;font-weight:600">${e.buttonText}</a></p>
+                 <p style="color:#475569;font-size:14px">Or open this link: <a href="${e.link}">${e.link}</a></p>
+                 <p style="color:#475569;font-size:14px">${e.outro}</p>
                </div>`;
 
     try {
@@ -139,4 +152,4 @@ const sendVerificationEmail = (to, name, link) => sendLinkEmail({
 // For GET /health: which way emails go and whether it works.
 const getEmailStatus = () => ({ mode, status });
 
-module.exports = { sendPasswordResetEmail, sendVerificationEmail, getEmailStatus };
+module.exports = { sendPasswordResetEmail, sendVerificationEmail, getEmailStatus, escapeHtml };

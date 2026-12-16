@@ -10,7 +10,9 @@ const assert = require('node:assert/strict');
 process.env.JWT_ACCESS_SECRET = 'test-secret';
 delete process.env.SMTP_HOST;      // no real emails: links are printed instead
 delete process.env.BREVO_API_KEY;
-delete process.env.TRUST_PROXY;
+// Trust X-Forwarded-For, so a test can act as a different user (IP) and
+// not use up the rate limits of the others. Without the header the IP is 127.0.0.1.
+process.env.TRUST_PROXY = '1';
 
 // The app prints email links to the console in this mode; catch them.
 const links = { verify: null, reset: null };
@@ -35,10 +37,14 @@ let server;
 let BASE;
 
 // Small helper: call the API, return { status, body }
-const api = async (path, { body, token, method } = {}) => {
+const api = async (path, { body, token, method, ip } = {}) => {
     const res = await fetch(BASE + path, {
         method: method || (path === '/auth/myaccount' || path === '/health' ? 'GET' : 'POST'),
-        headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+        headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            ...(ip ? { 'X-Forwarded-For': ip } : {}),
+        },
         body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
     });
     let json = null;
@@ -96,10 +102,14 @@ describe('Weather API', () => {
             assert.equal((await api('/auth/verifyemail', { body: { token: { $ne: '' } } })).status, 400);
         });
 
-        it('confirms with the real link, which then works only once', async () => {
+        it('confirms with the real link; opening it again says "already confirmed"', async () => {
             const link = links.verify;
-            assert.equal((await api('/auth/verifyemail', { body: { token: link } })).status, 200);
-            assert.equal((await api('/auth/verifyemail', { body: { token: link } })).status, 400);
+            const first = await api('/auth/verifyemail', { body: { token: link } });
+            assert.equal(first.status, 200);
+            assert.equal(first.body.alreadyVerified, undefined);
+            const again = await api('/auth/verifyemail', { body: { token: link } });
+            assert.equal(again.status, 200);
+            assert.equal(again.body.alreadyVerified, true);
         });
 
         it('"send again" gives the same answer for confirmed and unknown emails, and sends nothing', async () => {
@@ -231,6 +241,44 @@ describe('Weather API', () => {
         it('deletes the account; the old token then gets 404', async () => {
             assert.equal((await api('/auth/deleteaccount', { token })).status, 200);
             assert.equal((await api('/auth/myaccount', { token })).status, 404);
+        });
+    });
+
+    describe('input checks', () => {
+        const ip = '10.0.0.1';
+
+        it('an object, a number or a missing value instead of text -> 400, not a server error', async () => {
+            const bad = [{ $gt: '' }, 123, null, ['a@b.com']];
+            for (const value of bad) {
+                assert.equal((await api('/auth/signin', { ip, body: { useremail: value, userpassword: 'abc123' } })).status, 400);
+                assert.equal((await api('/auth/signin', { ip, body: { useremail: 'a@b.com', userpassword: value } })).status, 400);
+                assert.equal((await api('/auth/forgotpassword', { ip: '10.0.0.2', body: { useremail: value } })).status, 400);
+                assert.equal((await api('/auth/resendverification', { ip: '10.0.0.3', body: { useremail: value } })).status, 400);
+                assert.equal((await api('/auth/resetpassword', { ip: '10.0.0.4', body: { token: value, userpassword: 'abc123' } })).status, 400);
+            }
+        });
+
+        it('sign up: names with HTML/links or a non-text email are refused; names in any language work', async () => {
+            const ip2 = '10.0.0.5';
+            const ok = { username: 'Կարեն', userlname: 'Абазян', useremail: 'karen@mail.com', userpassword: 'abc123' };
+            assert.equal((await api('/auth/signup', { ip: ip2, body: { ...ok, username: '<a href="https://evil.com">Click</a>' } })).status, 400);
+            assert.equal((await api('/auth/signup', { ip: ip2, body: { ...ok, useremail: { $gt: '' } } })).status, 400);
+            assert.equal((await api('/auth/signup', { ip: ip2, body: { ...ok, userpassword: 'a'.repeat(73) } })).status, 400);
+            assert.equal((await api('/auth/signup', { ip: ip2, body: ok })).status, 201);
+        });
+
+        it('two sign-ups with the same new email at the same moment: one 201, one 409 (never 500)', async () => {
+            const body = { username: 'Twin', userlname: 'One', useremail: 'twin@mail.com', userpassword: 'abc123' };
+            const statuses = (await Promise.all([
+                api('/auth/signup', { ip: '10.0.0.6', body }),
+                api('/auth/signup', { ip: '10.0.0.7', body }),
+            ])).map((r) => r.status).sort();
+            assert.deepEqual(statuses, [201, 409]);
+        });
+
+        it('text put into email HTML is escaped', () => {
+            const { escapeHtml } = require('../utils/mailer');
+            assert.equal(escapeHtml('<a href="x">Hi</a> & \'b\''), '&lt;a href=&quot;x&quot;&gt;Hi&lt;/a&gt; &amp; &#39;b&#39;');
         });
     });
 
