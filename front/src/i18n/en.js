@@ -73,6 +73,8 @@ const en = {
         geoFailed: 'Could not get your location, try again',
     },
     weather: {
+        offline: 'You are offline. Check the internet connection and try again.',
+        unavailable: 'The weather service is not answering right now. Try again in a minute.',
         updated: 'Updated {date}',
         feelsLike: 'Feels like',
         lowHigh: 'Low / High',

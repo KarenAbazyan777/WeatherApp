@@ -18,7 +18,13 @@ const loadJson = (url) => {
     const entry = { time: Date.now(), data: null, promise: null };
     entry.promise = fetch(url)
         .then((res) => {
-            if (!res.ok) throw new Error('Place not found');
+            if (!res.ok) {
+                const error = new Error(`Weather request failed: ${res.status}`);
+                // The weather APIs answer 400 or 404 for an unknown place.
+                // Anything else (429, 401, 500...) is a problem on their side, not a wrong city.
+                error.notFound = res.status === 400 || res.status === 404;
+                throw error;
+            }
             return res.json();
         })
         .then((data) => {
@@ -42,6 +48,7 @@ const loadJson = (url) => {
 // Returns { isLoading, data } where data is the latest response (or null).
 export const useWeather = (url) => {
     const { currentWeather } = useContext(Context);
+    const attempt = currentWeather.attempt; // "Try again" increases it and runs the effect again
     useRedirectOnError();
 
     useEffect(() => {
@@ -67,7 +74,7 @@ export const useWeather = (url) => {
 
         // A newer request replaces this one: ignore its late answer.
         return () => { cancelled = true; };
-    }, [url, currentWeather]);
+    }, [url, currentWeather, attempt]);
 
     // Data for exactly this url comes from the cache, so a page never shows
     // the previous city's data for a moment. Reading currentWeather.isLoading
@@ -97,6 +104,8 @@ export const usePlace = () => {
 };
 
 // When a city is not found, go to the NotFound page.
+// Other errors (offline, server problems) stay on the page: WeatherPage shows
+// a message with "Try again" instead.
 // Runs in an effect, because navigating during render is not allowed.
 export const useRedirectOnError = () => {
     const { currentWeather, placeStore } = useContext(Context);
@@ -104,10 +113,11 @@ export const useRedirectOnError = () => {
     const error = currentWeather.error;
 
     useEffect(() => {
-        if (error) {
+        if (error && error.notFound) {
             currentWeather.setError('');
             placeStore.setWeather('london,UK');
-            navigate('/NotFound');
+            // replace: Back should not return to the unknown city and redirect again
+            navigate('/NotFound', { replace: true });
         }
     }, [error, currentWeather, placeStore, navigate]);
 };

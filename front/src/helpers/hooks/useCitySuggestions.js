@@ -3,6 +3,7 @@ import { weatherUrls } from '../constants/api';
 
 const MIN_LENGTH = 2;   // start suggesting after 2 letters
 const DEBOUNCE_MS = 250; // wait until the user stops typing for a moment
+const CACHE_MAX_ENTRIES = 50;
 const cache = new Map(); // "yer" -> [...results], so typing back and forth is instant
 
 // Open-Meteo result -> what the dropdown needs
@@ -33,7 +34,11 @@ export const useCitySuggestions = (query) => {
         const controller = new AbortController();
         const timer = setTimeout(() => {
             fetch(weatherUrls.citySearch(text), { signal: controller.signal })
-                .then((res) => res.json())
+                .then((res) => {
+                    // an error answer (429, 500...) must not be saved as "no cities"
+                    if (!res.ok) throw new Error(`City search failed: ${res.status}`);
+                    return res.json();
+                })
                 .then((data) => {
                     // drop exact duplicates (same name, region and country)
                     const seen = new Set();
@@ -48,6 +53,9 @@ export const useCitySuggestions = (query) => {
                             return true;
                         });
                     cache.set(text, list);
+                    if (cache.size > CACHE_MAX_ENTRIES) {
+                        cache.delete(cache.keys().next().value); // drop the oldest search
+                    }
                     setSuggestions(list);
                 })
                 .catch(() => {

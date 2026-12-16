@@ -5,6 +5,7 @@ import { makeAutoObservable } from 'mobx';
 class Weather {
     isLoading = false;
     error = '';
+    attempt = 0; // increased by "Try again" to send the request again
 
     constructor() {
         makeAutoObservable(this, {}, { autoBind: true });
@@ -16,6 +17,11 @@ class Weather {
 
     setError(error) {
         this.error = error;
+    }
+
+    retry() {
+        this.error = '';
+        this.attempt += 1;
     }
 }
 
