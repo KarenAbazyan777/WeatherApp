@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useMemo } from 'react';
+import React, { useContext, useEffect, useState } from 'react';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
@@ -16,10 +16,13 @@ import theme from '../../helpers/theme';
 import { isValidEmail, isValidName, isValidPassword } from '../../helpers/validation';
 import Context from '../../context'
 import { observer } from 'mobx-react-lite';
-import { toJS } from 'mobx';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useT } from '../../i18n';
 import { API_URL, jsonHeaders } from '../../helpers/constants/api';
+import { rejectWithStatus } from '../../helpers/auth';
+
+// HTTP status from the server -> translation key of the message to show
+const SIGNUP_ERRORS = { 409: 'auth.emailTaken', 429: 'common.tooMany' };
 
 
 
@@ -30,51 +33,47 @@ const SignUp = observer(() =>{
   const {userinfo} = useContext(Context);
   const { t } = useT();
 
-  const {username,userlname,useremail,userpassword} = userinfo.user;
-  const isDisabled = useMemo(() => {
-    return !isValidPassword(userpassword) || !isValidEmail(useremail) || !isValidName(username) || !isValidName(userlname);
-  },[username,userlname,useremail,userpassword]);
+  // The form lives only in this page: nothing (and no password) stays in a store after leaving it
+  const [form, setForm] = useState({ username: '', userlname: '', useremail: '', userpassword: '' });
+  const [sending, setSending] = useState(false);
+  const [signupError, setSignupError] = useState(''); // translation key, translated when shown
+
+  const {username,userlname,useremail,userpassword} = form;
+  const isDisabled = sending || !isValidPassword(userpassword) || !isValidEmail(useremail)
+    || !isValidName(username) || !isValidName(userlname);
 
   const handleInput = (e)=>{
-      userinfo.setUser(e.target.name,e.target.value);
+      const { name, value } = e.target;
+      setForm((old) => ({ ...old, [name]: value }));
   }
 
-  const signupError = userinfo.signupError;
+  // Hide the error after 4 s (cleanup stops the timer if the page closes first)
   useEffect(() => {
-    if (signupError) {
-      const toRef = setTimeout(() => {
-        userinfo.setSignUpError(false);
-        clearTimeout(toRef);
-      }, 4000);
-    }
-  }, [signupError, userinfo]);
+    if (!signupError) return undefined;
+    const timer = setTimeout(() => setSignupError(''), 4000);
+    return () => clearTimeout(timer);
+  }, [signupError]);
 
-  const handleSignUp = (e)=>{  
-   
-   
+  const handleSignUp = (e)=>{
+    e.preventDefault(); // runs from the form's submit (button or Enter): don't reload the page
+    if (isDisabled) return;
+    setSending(true);
     fetch(`${API_URL}/signup`,{
        method:"POST",
        headers: jsonHeaders,
-       body:JSON.stringify(toJS(userinfo.user))
-    }).then((res)=>{
-      if(!res.ok){
-        return res.json().then(err => Promise.reject(err));
-      }
-      return res.json()})
-    .then((response)=>{
-     
+       body:JSON.stringify({ ...form, useremail: useremail.trim() })
+    })
+    .then((res)=> res.ok ? res.json() : rejectWithStatus(res))
+    .then(()=>{
       userinfo.setIsCreated(true);
-      navigate('/signin')}
-      )
-    .catch((e)=>{
-
-      userinfo.setSignUpError(true);
-      console.log(userinfo.signupError);
-    });
+      navigate('/signin');
+    })
+    .catch((err)=>setSignupError(SIGNUP_ERRORS[err.status] || 'common.somethingWrong'))
+    .finally(()=>setSending(false));
 }
   return (
       <div className='auth-page'>
-        {userinfo.signupError && <div className='alert alert-error' role='alert'>{t('auth.emailTaken')}</div>}
+        {signupError && <div className='alert alert-error' role='alert'>{t(signupError)}</div>}
             <ThemeProvider theme={theme}>
       <Container component="main" maxWidth="xs">
         <CssBaseline />
@@ -92,7 +91,7 @@ const SignUp = observer(() =>{
           <Typography component="h1" variant="h5">
             {t('auth.signUpTitle')}
           </Typography>
-          <Box component="form" noValidate sx={{ mt: 3 }}>
+          <Box component="form" noValidate sx={{ mt: 3 }} onSubmit={handleSignUp}>
             <Grid container spacing={2}>
               <Grid item xs={12} sm={6}>
                 <TextField
@@ -103,6 +102,7 @@ const SignUp = observer(() =>{
                   id="firstName"
                   label={t('auth.firstName')}
                   autoFocus
+                  value={username}
                   onChange={handleInput}
                 />
               </Grid>
@@ -114,6 +114,7 @@ const SignUp = observer(() =>{
                   label={t('auth.lastName')}
                   name="userlname"
                   autoComplete="family-name"
+                  value={userlname}
                   onChange={handleInput}
                 />
               </Grid>
@@ -125,6 +126,7 @@ const SignUp = observer(() =>{
                   label={t('auth.email')}
                   name="useremail"
                   autoComplete="email"
+                  value={useremail}
                   onChange={handleInput}
                 />
               </Grid>
@@ -138,6 +140,7 @@ const SignUp = observer(() =>{
                   type="password"
                   id="password"
                   autoComplete="new-password"
+                  value={userpassword}
                   onChange={handleInput}
                 />
               </Grid>
@@ -149,7 +152,7 @@ const SignUp = observer(() =>{
               </Grid>
             </Grid>
             <Button
-              onClick={handleSignUp}
+              type="submit"
               fullWidth
               variant="contained"
               disabled={isDisabled}
@@ -159,7 +162,7 @@ const SignUp = observer(() =>{
             </Button>
             <Grid container justifyContent="flex-end">
               <Grid item>
-                <Link href={`/signin`} variant="body2">
+                <Link component={RouterLink} to='/signin' variant="body2">
                   {t('auth.haveAccount')}
                 </Link>
               </Grid>
