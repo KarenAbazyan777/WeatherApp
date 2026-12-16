@@ -63,7 +63,7 @@ const CONDITIONS = {
     fog:           { ru: 'Туман',                    hy: 'Մառախուղ' },
     mist:          { ru: 'Дымка',                    hy: 'Մշուշ' },
     overcast:      { ru: 'Пасмурно',                 hy: 'Ամպամած' },
-    cloudy:        { ru: 'Облачно',                  hy: 'Ամպամած' },
+    cloudy:        { ru: 'Облачно',                  hy: 'Ամպոտ' },
     partlyCloudy:  { ru: 'Переменная облачность',    hy: 'Մասամբ ամպամած' },
     sunny:         { ru: 'Солнечно',                 hy: 'Արևոտ' },
     clear:         { ru: 'Ясно',                     hy: 'Պարզ' },
@@ -77,7 +77,7 @@ const conditionType = (text) => {
     const heavy = /heavy|torrential|moderate or heavy|violent/.test(s);
 
     if (/thunder/.test(s)) return 'thunder';
-    if (/sleet|ice pellets|freezing|rain and snow|rain, snow|snow, rain/.test(s)) return 'sleet';
+    if (/sleet|ice pellets|freezing (rain|drizzle)|rain and snow|rain, snow|snow, rain/.test(s)) return 'sleet';
     if (/snow|blizzard/.test(s)) return heavy ? 'heavySnow' : light ? 'lightSnow' : 'snow';
     if (/drizzle/.test(s)) return 'drizzle';
     if (/shower/.test(s)) return 'showers';

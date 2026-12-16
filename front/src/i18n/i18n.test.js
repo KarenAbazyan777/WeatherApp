@@ -37,13 +37,15 @@ test('weather texts from the APIs are translated', () => {
         ['Moderate or heavy snow',   'Сильный снег',           'Առատ ձյուն'],
         ['Thundery outbreaks',       'Гроза',                  'Ամպրոպ'],
         ['Partially cloudy',         'Переменная облачность',  'Մասամբ ամպամած'],
-        ['broken clouds',            'Облачно',                'Ամպամած'],
+        ['broken clouds',            'Облачно',                'Ամպոտ'],
         ['overcast clouds',          'Пасмурно',               'Ամպամած'],
         ['Overcast',                 'Пасмурно',               'Ամպամած'],
         ['clear sky',                'Ясно',                   'Պարզ'],
         ['Sunny',                    'Солнечно',               'Արևոտ'],
         ['mist',                     'Дымка',                  'Մշուշ'],
-        ['Freezing fog',             'Мокрый снег',            'Թաց ձյուն'],
+        ['Freezing fog',             'Туман',                  'Մառախուղ'],
+        ['Light freezing rain',      'Мокрый снег',            'Թաց ձյուն'],
+        ['Rain, Fog',                'Дождь',                  'Անձրև'],
         ['Rain, Partially cloudy',   'Дождь',                  'Անձրև'],
     ];
     for (const [text, ruText, hyText] of cases) {

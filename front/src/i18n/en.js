@@ -130,6 +130,7 @@ const en = {
         forgot: 'Forgot password?',
         noAccount: "Don't have an account? Sign up",
         created: 'Account created! We sent a confirmation link to your email. Open it, then sign in here.',
+        passwordChanged: 'Your password was changed. Sign in with the new password.',
         confirmFirst: 'Please confirm your email first. Check your inbox (and spam folder) for the link.',
         sendAgain: 'Send the link again',
         sending: 'Sending…',

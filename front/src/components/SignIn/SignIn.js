@@ -4,7 +4,7 @@ import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
 import TextField from '@mui/material/TextField';
 import Link from '@mui/material/Link';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
@@ -27,6 +27,8 @@ const SIGNIN_ERRORS = { 400: 'auth.invalidLogin', 401: 'auth.invalidLogin', 429:
 const  SignIn = observer(()=>{
 
   const navigate = useNavigate();
+  // Set by the reset-password page after a successful change
+  const passwordChanged = useLocation().state?.passwordChanged;
 
   const {userinfo} = useContext(Context);
   const { t } = useT();
@@ -95,6 +97,11 @@ useEffect(() => {
         {userinfo.iscreated && !needsVerify && (
           <div className='alert alert-success' role='status'>
             {t('auth.created')}
+          </div>
+        )}
+        {passwordChanged && !loginError && !needsVerify && (
+          <div className='alert alert-success' role='status'>
+            {t('auth.passwordChanged')}
           </div>
         )}
         {needsVerify && (

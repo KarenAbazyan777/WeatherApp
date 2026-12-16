@@ -39,7 +39,8 @@ const Resetpassword = observer(() => {
             body: JSON.stringify({ token, userpassword }),
         })
             .then((res) => (res.ok ? res.json() : rejectWithStatus(res)))
-            .then(() => navigate('/signin'))
+            // replace: Back should not return to the used link; state: SignIn shows "password changed"
+            .then(() => navigate('/signin', { replace: true, state: { passwordChanged: true } }))
             .catch((err) => setError(err.status === 400 ? 'auth.linkExpired' : err.status === 429 ? 'common.tooMany' : 'common.somethingWrong'))
             .finally(() => setSending(false));
     };
