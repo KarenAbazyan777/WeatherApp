@@ -8,6 +8,7 @@ import { usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
 import { weatherUrls } from '../../helpers/constants/api';
 import { getSky } from '../../helpers/format';
 import { useT } from '../../i18n';
+import { cityPath } from '../../helpers/paths';
 
 // Weekly and 15 Days pages: same request (shared via cache),
 // they only differ in how many days they show.
@@ -19,7 +20,7 @@ const DaysPage = observer(({ count, path, titleKey }) => {
     const { t } = useT();
     const { isLoading, data: item } = useWeather(weatherUrls.timeline(place));
 
-    const navigetion = () => navigate(`/${path}/${placeStore.weather}`);
+    const navigetion = () => navigate(cityPath(path, placeStore.weather));
 
     if (isLoading) {
         return <WeatherPage navigetion={navigetion} isLoading />;
@@ -41,7 +42,7 @@ const DaysPage = observer(({ count, path, titleKey }) => {
                         <DayCard
                             key={day.datetime}
                             day={day}
-                            to={`/daily/${placeStore.weather}/${day.datetime}`}
+                            to={cityPath('daily', placeStore.weather, day.datetime)}
                         />
                     ))}
                 </div>

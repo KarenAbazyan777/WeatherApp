@@ -7,6 +7,7 @@ import { toJS } from 'mobx';
 import { API_URL, authHeaders } from '../../helpers/constants/api';
 import { isLoggedIn, logout, rejectWithStatus } from '../../helpers/auth';
 import { useT } from '../../i18n';
+import { cityPath } from '../../helpers/paths';
 
 
 const MyAccount = observer(() => {    
@@ -29,7 +30,7 @@ const MyAccount = observer(() => {
     const handleError = (err)=>{
         if(err.status === 401){
             logout(userinfo);
-            navigate('/signin');
+            navigate('/signin', { replace: true });
             return;
         }
         setError('common.somethingWrong');
@@ -37,7 +38,7 @@ const MyAccount = observer(() => {
 
     useEffect (()=>{
         if(!isLoggedIn()){
-            navigate('/signin');
+            navigate('/signin', { replace: true });
             return undefined;
         }
         setError('');
@@ -70,7 +71,7 @@ const MyAccount = observer(() => {
             }
             if(err.status === 401){
                 logout(userinfo);
-                navigate('/signin');
+                navigate('/signin', { replace: true });
                 return;
             }
             setError('common.somethingWrong');
@@ -116,7 +117,7 @@ const MyAccount = observer(() => {
         .then(res=> res.ok ? res.json() : rejectWithStatus(res))
         .then(()=>{
             logout(userinfo);
-            navigate('/');
+            navigate('/', { replace: true });
         })
         .catch(handleError)
    }
@@ -157,7 +158,7 @@ const MyAccount = observer(() => {
 
     const openPlace = (place)=>{
         placeStore.setWeather(place);
-        navigate(`/now/${place}`);
+        navigate(cityPath('now', place));
     }
 
     return(

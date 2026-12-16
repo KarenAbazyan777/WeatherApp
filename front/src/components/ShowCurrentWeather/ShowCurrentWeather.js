@@ -8,6 +8,7 @@ import { weatherUrls } from '../../helpers/constants/api';
 import { dateBuilder } from '../../helpers/constants/timezone';
 import { getSky, useTemp, windDirection } from '../../helpers/format';
 import { translateCondition, useT } from '../../i18n';
+import { cityPath } from '../../helpers/paths';
 
 const ShowCurrentWeather = observer(() => {
     const { placeStore } = useContext(Context);
@@ -17,7 +18,7 @@ const ShowCurrentWeather = observer(() => {
     const { t, lang, locale } = useT();
     const { isLoading, data: item } = useWeather(weatherUrls.current(place));
 
-    const navigetion = () => navigate(`/now/${placeStore.weather}`);
+    const navigetion = () => navigate(cityPath('now', placeStore.weather));
 
     if (isLoading) {
         return <WeatherPage navigetion={navigetion} isLoading />;

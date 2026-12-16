@@ -8,6 +8,7 @@ import { usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
 import { weatherUrls } from '../../helpers/constants/api';
 import { absoluteUrl, formatDay, getSky, useTemp } from '../../helpers/format';
 import { translateCondition, useT } from '../../i18n';
+import { cityPath } from '../../helpers/paths';
 
 // Today and Tomorrow pages: same request (2 days, shared via cache),
 // they only differ in which day they show.
@@ -20,7 +21,7 @@ const HourlyDayPage = observer(({ dayIndex, path, titleKey }) => {
     const { t, lang, locale } = useT();
     const { isLoading, data: item } = useWeather(weatherUrls.forecast(place, 2));
 
-    const navigetion = () => navigate(`/${path}/${placeStore.weather}`);
+    const navigetion = () => navigate(cityPath(path, placeStore.weather));
 
     if (isLoading) {
         return <WeatherPage navigetion={navigetion} isLoading />;

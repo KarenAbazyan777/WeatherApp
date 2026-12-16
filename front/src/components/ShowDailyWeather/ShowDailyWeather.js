@@ -8,6 +8,7 @@ import { usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
 import { weatherUrls, weatherIcon } from '../../helpers/constants/api';
 import { formatDay, getSky, round, useTemp } from '../../helpers/format';
 import { translateCondition, useT } from '../../i18n';
+import { cityPath } from '../../helpers/paths';
 
 const ShowDailyWeather = observer(() => {
     const { placeStore } = useContext(Context);
@@ -20,7 +21,7 @@ const ShowDailyWeather = observer(() => {
     // Same request as Weekly / 15 Days: the day is picked from that data.
     const { isLoading, data: item } = useWeather(weatherUrls.timeline(place));
 
-    const navigetion = () => navigate(`/daily/${placeStore.weather}/${date}`);
+    const navigetion = () => navigate(cityPath('daily', placeStore.weather, date));
 
     if (isLoading) {
         return <WeatherPage navigetion={navigetion} isLoading />;
@@ -32,7 +33,7 @@ const ShowDailyWeather = observer(() => {
 
     const day = item.days.find((d) => d.datetime === date);
     const back = (
-        <NavLink to={`/days-15/${placeStore.weather}`} className='btn btn-ghost back-link'>
+        <NavLink to={cityPath('days-15', placeStore.weather)} className='btn btn-ghost back-link'>
             {t('weather.allDays')}
         </NavLink>
     );

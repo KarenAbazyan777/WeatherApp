@@ -1,5 +1,6 @@
 import React from 'react';
 import { observer } from 'mobx-react-lite';
+import { useLocation } from 'react-router-dom';
 import { useT } from '../../i18n';
 
 // The message itself is a small function component, so it can use the
@@ -38,9 +39,23 @@ class ErrorBoundary extends React.Component {
         console.error('Page crashed:', error, info.componentStack);
     }
 
+    // The user went to another page (e.g. a header link): try showing it.
+    // Only after a crash, so normal page changes don't re-create anything.
+    componentDidUpdate(prevProps) {
+        if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
+            this.setState({ hasError: false });
+        }
+    }
+
     render() {
         return this.state.hasError ? <CrashMessage /> : this.props.children;
     }
 }
 
-export default ErrorBoundary;
+// Resets the boundary when the address changes (class components can't use hooks).
+const PageErrorBoundary = ({ children }) => {
+    const { pathname } = useLocation();
+    return <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>;
+};
+
+export default PageErrorBoundary;

@@ -6,6 +6,7 @@ import { API_URL, authHeaders, weatherUrls } from '../../helpers/constants/api';
 import { isLoggedIn, logout, rejectWithStatus } from '../../helpers/auth';
 import { useCitySuggestions } from '../../helpers/hooks/useCitySuggestions';
 import { useT } from '../../i18n';
+import { cityPath } from '../../helpers/paths';
 
 // Tabs under the search box: URL part + translation key of the text on the button.
 const LINKS = [
@@ -199,7 +200,7 @@ const Search = observer(({ navigetion }) => {
                 <nav className='tabs' aria-label={t('search.rangeLabel')}>
                     {LINKS.map(({ path, label }) => (
                         // NavLink adds class "active" to the tab of the current page
-                        <NavLink key={path} to={`/${path}/${placeStore.weather}`} className='tab'>
+                        <NavLink key={path} to={cityPath(path, placeStore.weather)} className='tab'>
                             {t(label)}
                         </NavLink>
                     ))}
