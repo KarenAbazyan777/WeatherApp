@@ -1,0 +1,60 @@
+# Runs all tests on every push and pull request. A red ❌ on GitHub means
+# something broke; Vercel and Render still deploy on their own, so check it.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # "Run workflow" button on the Actions tab
+
+# A newer push to the same branch cancels the older, still-running check
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: back
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # same as Render (back/package.json "engines")
+          cache: npm
+          cache-dependency-path: back/package-lock.json
+      - run: npm ci
+      # End-to-end API tests on an in-memory MongoDB (downloaded on the first run)
+      - run: npm test
+
+  frontend:
+    name: Frontend tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: front
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: front/package-lock.json
+      - run: npm ci
+      # CI=true: run once (no watch mode)
+      - run: npm test -- --watchAll=false
+        env:
+          CI: true
+      # CI=true also makes lint warnings fail the build, like a real check
+      - run: npm run build
+        env:
+          CI: true

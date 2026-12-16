@@ -1,5 +1,7 @@
 # 🌤️ Weather, anywhere
 
+[![CI](https://github.com/KarenAbazyan777/WeatherApp/actions/workflows/ci.yml/badge.svg)](https://github.com/KarenAbazyan777/WeatherApp/actions/workflows/ci.yml)
+
 A full-stack weather app: current conditions, hourly forecasts for today and tomorrow, and a 15-day outlook for any city in the world. Users can create an account (with email confirmation) and save their favourite places.
 
 **🔗 Live demo: [yeghanak.vercel.app](https://yeghanak.vercel.app)**  ·  *yeghanak* (եղանակ) is Armenian for “weather”
@@ -132,7 +134,7 @@ Email is optional: without it, confirmation and password-reset links are printed
 
 ## Tests
 
-**Backend – 28 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
+**Backend – 32 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
 
 ```bash
 cd back
@@ -144,9 +146,10 @@ npm test
 - **Protected routes** – need a valid JWT; the password hash and tokens are never sent
 - **Saved places** – duplicates refused; 10 parallel requests: exactly one saved for the same place, none lost for different places
 - **Password reset** – one-time token, old password stops working
+- **Input checks** – objects or numbers instead of text get 400, names with HTML are refused, two sign-ups with the same email at the same moment give 201 + 409, email HTML is escaped
 - **Hardening** – NoSQL-injection attempts, broken JSON, oversized bodies, security headers, and the brute-force limit (429 after 10 failed sign-ins)
 
-**Frontend – 7 tests** (Jest + React Testing Library):
+**Frontend – 27 tests** (Jest + React Testing Library):
 
 ```bash
 cd front
@@ -155,6 +158,12 @@ npm test
 
 - **My account** – waits for a sleeping server, shows the explanation after 4 s, gives up with “Try again” after 75 s (fake timers)
 - **Translations** – every language has the same keys and `{placeholders}`; weather texts and Armenian dates are translated correctly
+- **Sign in / Sign up / Reset password** – Enter submits, the right message for each server error, no page reloads, “password changed” after a reset
+- **Weather errors** – only an unknown city opens “not found”; offline or a server problem shows “Try again”; failed city searches are not cached
+- **Routing** – city names with `/ ? #` survive the URL; after a crash, another page can be opened
+- **Validation** – names in any alphabet, email and password rules
+
+**CI:** GitHub Actions runs both test suites and the production build on every push (`.github/workflows/ci.yml`).
 
 ## Deployment
 
