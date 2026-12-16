@@ -3,8 +3,6 @@ import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import CssBaseline from '@mui/material/CssBaseline';
 import TextField from '@mui/material/TextField';
-import FormControlLabel from '@mui/material/FormControlLabel';
-import Checkbox from '@mui/material/Checkbox';
 import Link from '@mui/material/Link';
 import Grid from '@mui/material/Grid';
 import Box from '@mui/material/Box';
@@ -142,12 +140,6 @@ const SignUp = observer(() =>{
                   autoComplete="new-password"
                   value={userpassword}
                   onChange={handleInput}
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <FormControlLabel disableTypography
-                  control={<Checkbox value="allowExtraEmails" color="primary" />}
-                  label={t('auth.marketing')}
                 />
               </Grid>
             </Grid>

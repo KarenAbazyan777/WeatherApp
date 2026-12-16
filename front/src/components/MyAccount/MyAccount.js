@@ -8,6 +8,7 @@ import { API_URL, authHeaders } from '../../helpers/constants/api';
 import { isLoggedIn, logout, rejectWithStatus } from '../../helpers/auth';
 import { useT } from '../../i18n';
 import { cityPath } from '../../helpers/paths';
+import ConfirmDialog from '../ConfirmDialog/ConfirmDialog';
 
 
 const MyAccount = observer(() => {    
@@ -205,16 +206,14 @@ const MyAccount = observer(() => {
             </section>
 
             {showPopup && (
-                <div className='modal-backdrop' onClick={()=>setShowPopup(false)}>
-                    <div className='card modal' role='dialog' aria-modal='true' onClick={(e)=>e.stopPropagation()}>
-                        <h2>{t('account.deleteQuestion')}</h2>
-                        <p className='muted'>{t('account.cantUndo')}</p>
-                        <div className='modal-actions'>
-                            <button type='button' className='btn btn-ghost' onClick={()=>setShowPopup(false)}>{t('common.cancel')}</button>
-                            <button type='button' className='btn btn-danger-solid' onClick={deleteAccount}>{t('common.delete')}</button>
-                        </div>
-                    </div>
-                </div>
+                <ConfirmDialog
+                    title={t('account.deleteQuestion')}
+                    text={t('account.cantUndo')}
+                    cancelText={t('common.cancel')}
+                    confirmText={t('common.delete')}
+                    onCancel={()=>setShowPopup(false)}
+                    onConfirm={deleteAccount}
+                />
             )}
         </main>
     )

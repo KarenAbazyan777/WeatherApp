@@ -1,6 +1,7 @@
 // Հայերեն տեքստեր։ Բանալիները նույնն են, ինչ en.js-ում։
 const hy = {
     common: {
+        loading: 'Բեռնվում է',
         signIn: 'Մուտք',
         signUp: 'Գրանցում',
         logOut: 'Ելք',
@@ -140,7 +141,6 @@ const hy = {
         signUpTitle: 'Գրանցում',
         firstName: 'Անուն',
         lastName: 'Ազգանուն',
-        marketing: 'Ցանկանում եմ ստանալ նորություններ և առաջարկներ email-ով։',
         signUpButton: 'Գրանցվել',
         haveAccount: 'Արդեն ունե՞ք հաշիվ։ Մուտք',
         emailTaken: 'Այս email-ով օգտատեր արդեն կա։',

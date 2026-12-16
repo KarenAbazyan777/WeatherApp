@@ -1,6 +1,7 @@
 // Русские тексты. Ключи те же, что в en.js.
 const ru = {
     common: {
+        loading: 'Загрузка',
         signIn: 'Войти',
         signUp: 'Регистрация',
         logOut: 'Выйти',
@@ -140,7 +141,6 @@ const ru = {
         signUpTitle: 'Регистрация',
         firstName: 'Имя',
         lastName: 'Фамилия',
-        marketing: 'Хочу получать новости и предложения по email.',
         signUpButton: 'Зарегистрироваться',
         haveAccount: 'Уже есть аккаунт? Войти',
         emailTaken: 'Пользователь с таким email уже существует.',

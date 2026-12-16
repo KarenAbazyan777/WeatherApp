@@ -2,6 +2,7 @@
 // {name} parts are filled in by t('key', { name: '...' }).
 const en = {
     common: {
+        loading: 'Loading',
         signIn: 'Sign in',
         signUp: 'Sign up',
         logOut: 'Log out',
@@ -141,7 +142,6 @@ const en = {
         signUpTitle: 'Sign up',
         firstName: 'First Name',
         lastName: 'Last Name',
-        marketing: 'I want to receive inspiration, marketing promotions and updates via email.',
         signUpButton: 'Sign up',
         haveAccount: 'Already have an account? Sign in',
         emailTaken: 'A user with this email already exists.',
