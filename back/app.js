@@ -18,7 +18,14 @@ if (process.env.TRUST_PROXY) {
 
 app.use(helmet());
 
+app.use(cors({
+    origin: CLIENT_URLS,
+    methods: ["GET", "POST", "PUT", "DELETE"]
+}));
+
 // Hosting checks this to know the server is alive (Render "Health Check Path").
+// The site also calls it to wake the server up, so it must come AFTER cors():
+// a route above cors() answers without the CORS header and the browser blocks it.
 app.get('/health', (req, res) => {
     res.json({
         ok: true,
@@ -26,11 +33,6 @@ app.get('/health', (req, res) => {
         email: getEmailStatus(),
     });
 });
-
-app.use(cors({
-    origin: CLIENT_URLS,
-    methods: ["GET", "POST", "PUT", "DELETE"]
-}));
 
 app.use(express.json({ limit: '10kb' }));
 

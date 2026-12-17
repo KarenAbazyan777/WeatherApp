@@ -304,6 +304,12 @@ describe('Weather API', () => {
             assert.equal(r.headers.get('x-powered-by'), null);
         });
 
+        it('/health answers the site with a CORS header (the site calls it to wake the server)', async () => {
+            const res = await fetch(BASE + '/health', { headers: { Origin: 'http://localhost:3000' } });
+            assert.equal(res.status, 200);
+            assert.equal(res.headers.get('access-control-allow-origin'), 'http://localhost:3000');
+        });
+
         it('/health reports the database and email status', async () => {
             const r = await api('/health');
             assert.equal(r.body.ok, true);

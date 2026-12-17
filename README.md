@@ -137,7 +137,7 @@ Email is optional: without it, confirmation and password-reset links are printed
 
 ## Tests
 
-**Backend – 33 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
+**Backend – 34 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
 
 ```bash
 cd back
