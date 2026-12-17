@@ -16,15 +16,15 @@ const results = {
 
 const renderSearch = () => {
     const placeStore = new PlaceStore();
-    const navigetion = jest.fn();
+    const navigation = jest.fn();
     render(
         <Context.Provider value={{ placeStore, userinfo: new UserInfo(), settings: new Settings() }}>
             <MemoryRouter>
-                <Search navigetion={navigetion} />
+                <Search navigation={navigation} />
             </MemoryRouter>
         </Context.Provider>
     );
-    return { placeStore, navigetion };
+    return { placeStore, navigation };
 };
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 test('arrows move the highlight; a new list starts with nothing highlighted; Enter opens the highlighted city', async () => {
-    const { placeStore, navigetion } = renderSearch();
+    const { placeStore, navigation } = renderSearch();
     const input = screen.getByRole('combobox');
 
     userEvent.type(input, 'yer');
@@ -55,5 +55,5 @@ test('arrows move the highlight; a new list starts with nothing highlighted; Ent
 
     userEvent.keyboard('{ArrowUp}{Enter}'); // up from "nothing" goes to the last one
     expect(placeStore.weather).toMatch(/^Yeremia/);
-    expect(navigetion).toHaveBeenCalledTimes(1);
+    expect(navigation).toHaveBeenCalledTimes(1);
 });

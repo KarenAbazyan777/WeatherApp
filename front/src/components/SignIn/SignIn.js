@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useState } from 'react';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -17,6 +17,7 @@ import { API_URL, jsonHeaders } from '../../helpers/constants/api';
 import { rejectWithStatus } from '../../helpers/auth';
 import { useT } from '../../i18n';
 import { isValidEmail } from '../../helpers/validation';
+import { useAutoClear } from '../../helpers/hooks/useAutoClear';
 
 // HTTP status from the server -> translation key of the message to show
 const SIGNIN_ERRORS = { 400: 'auth.invalidLogin', 401: 'auth.invalidLogin', 429: 'common.tooMany' };
@@ -58,12 +59,8 @@ const resendEmail = ()=>{
   .catch(()=>setResendMessage('common.emailFailed'));
 }
 
-// Hide the error after 4 s (cleanup stops the timer if the page closes first)
-useEffect(() => {
-  if (!loginError) return undefined;
-  const timer = setTimeout(() => setLoginError(''), 4000);
-  return () => clearTimeout(timer);
-}, [loginError]);
+// Hide the error after 4 s
+useAutoClear(loginError, setLoginError);
 
   const handleSignIn = (e)=>{
     e.preventDefault(); // runs from the form's submit (button or Enter): don't reload the page

@@ -24,7 +24,7 @@ const LoadError = observer(() => {
 // Common frame of every weather page: search card on top,
 // then either the spinner or the page's own content.
 // `sky` ("rain", "night", ...) switches the page background to match the weather.
-const WeatherPage = observer(({ navigetion, isLoading, sky, children }) => {
+const WeatherPage = observer(({ navigation, isLoading, sky, children }) => {
     const { currentWeather } = useContext(Context);
     // notFound errors are not shown here: useRedirectOnError opens the NotFound page
     const loadError = isLoading && currentWeather.error && !currentWeather.error.notFound;
@@ -41,7 +41,7 @@ const WeatherPage = observer(({ navigetion, isLoading, sky, children }) => {
 
     return (
         <main className='page'>
-            <Search navigetion={navigetion} />
+            <Search navigation={navigation} />
             {loadError ? <LoadError /> : isLoading ? <Loading /> : children}
         </main>
     );

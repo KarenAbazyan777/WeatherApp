@@ -150,7 +150,7 @@ const hy = {
         newPasswordTitle: 'Նոր գաղտնաբառ',
         newPassword: 'Նոր գաղտնաբառ',
         confirmPassword: 'Կրկնեք գաղտնաբառը',
-        passwordHint: 'Առնվազն 6 նիշ՝ տառեր և թվեր կամ մեծ և փոքր տառեր',
+        passwordHint: '6-ից 72 նիշ՝ տառեր և թվեր կամ մեծ և փոքր տառեր',
         saving: 'Պահպանում ենք…',
         changePassword: 'Փոխել գաղտնաբառը',
         linkExpired: 'Հղումն անվավեր է կամ ժամկետանց',

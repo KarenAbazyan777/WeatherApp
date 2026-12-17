@@ -21,10 +21,10 @@ const ShowDailyWeather = observer(() => {
     // Same request as Weekly / 15 Days: the day is picked from that data.
     const { isLoading, data: item } = useWeather(weatherUrls.timeline(place));
 
-    const navigetion = () => navigate(cityPath('daily', placeStore.weather, date));
+    const navigation = () => navigate(cityPath('daily', placeStore.weather, date));
 
     if (isLoading) {
-        return <WeatherPage navigetion={navigetion} isLoading />;
+        return <WeatherPage navigation={navigation} isLoading />;
     }
 
     if (!item || !item.days) {
@@ -40,7 +40,7 @@ const ShowDailyWeather = observer(() => {
 
     if (!day) {
         return (
-            <WeatherPage navigetion={navigetion}>
+            <WeatherPage navigation={navigation}>
                 {back}
                 <section className='card'>
                     <h1 className='section-title'>{t('weather.noForecast', { date })}</h1>
@@ -63,7 +63,7 @@ const ShowDailyWeather = observer(() => {
         }));
 
     return (
-        <WeatherPage navigetion={navigetion} sky={getSky(day.icon)}>
+        <WeatherPage navigation={navigation} sky={getSky(day.icon)}>
             {back}
             <section className='card'>
                 <div className='section-head'>

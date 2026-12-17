@@ -151,7 +151,7 @@ const en = {
         newPasswordTitle: 'Set a new password',
         newPassword: 'New password',
         confirmPassword: 'Confirm password',
-        passwordHint: 'At least 6 characters, mix of letters and numbers or cases',
+        passwordHint: '6 to 72 characters, mix of letters and numbers or cases',
         saving: 'Saving…',
         changePassword: 'Change password',
         linkExpired: 'This link is invalid or has expired',

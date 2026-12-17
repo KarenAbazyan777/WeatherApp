@@ -20,10 +20,10 @@ const DaysPage = observer(({ count, path, titleKey }) => {
     const { t } = useT();
     const { isLoading, data: item } = useWeather(weatherUrls.timeline(place));
 
-    const navigetion = () => navigate(cityPath(path, placeStore.weather));
+    const navigation = () => navigate(cityPath(path, placeStore.weather));
 
     if (isLoading) {
-        return <WeatherPage navigetion={navigetion} isLoading />;
+        return <WeatherPage navigation={navigation} isLoading />;
     }
 
     if (!item || !item.days) {
@@ -31,7 +31,7 @@ const DaysPage = observer(({ count, path, titleKey }) => {
     }
 
     return (
-        <WeatherPage navigetion={navigetion} sky={getSky((item.currentConditions || item.days[0]).icon)}>
+        <WeatherPage navigation={navigation} sky={getSky((item.currentConditions || item.days[0]).icon)}>
             <section className='card'>
                 <div className='section-head'>
                     <h1 className='section-title'>{t(titleKey)}</h1>

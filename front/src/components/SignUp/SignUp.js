@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useState } from 'react';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
@@ -17,6 +17,7 @@ import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { useT } from '../../i18n';
 import { API_URL, jsonHeaders } from '../../helpers/constants/api';
 import { rejectWithStatus } from '../../helpers/auth';
+import { useAutoClear } from '../../helpers/hooks/useAutoClear';
 
 // HTTP status from the server -> translation key of the message to show
 const SIGNUP_ERRORS = { 409: 'auth.emailTaken', 429: 'common.tooMany' };
@@ -44,12 +45,8 @@ const SignUp = observer(() =>{
       setForm((old) => ({ ...old, [name]: value }));
   }
 
-  // Hide the error after 4 s (cleanup stops the timer if the page closes first)
-  useEffect(() => {
-    if (!signupError) return undefined;
-    const timer = setTimeout(() => setSignupError(''), 4000);
-    return () => clearTimeout(timer);
-  }, [signupError]);
+  // Hide the error after 4 s
+  useAutoClear(signupError, setSignupError);
 
   const handleSignUp = (e)=>{
     e.preventDefault(); // runs from the form's submit (button or Enter): don't reload the page

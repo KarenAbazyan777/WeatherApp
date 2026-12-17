@@ -1,4 +1,4 @@
-import React, { useContext, useEffect, useState } from 'react';
+import React, { useContext, useState } from 'react';
 import { observer } from 'mobx-react-lite';
 import { NavLink } from 'react-router-dom';
 import Context from '../../context';
@@ -7,28 +7,25 @@ import { isLoggedIn, logout, rejectWithStatus } from '../../helpers/auth';
 import { useCitySuggestions } from '../../helpers/hooks/useCitySuggestions';
 import { useT } from '../../i18n';
 import { cityPath } from '../../helpers/paths';
+import { useAutoClear } from '../../helpers/hooks/useAutoClear';
 
 // Tabs under the search box: URL part + translation key of the text on the button.
 const LINKS = [
     { path: 'now', label: 'search.tabs.now' },
     { path: 'today', label: 'search.tabs.today' },
-    { path: 'tommorow', label: 'search.tabs.tomorrow' },
+    { path: 'tomorrow', label: 'search.tabs.tomorrow' },
     { path: 'weekly', label: 'search.tabs.weekly' },
     { path: 'days-15', label: 'search.tabs.days15' },
 ];
 
-const Search = observer(({ navigetion }) => {
+const Search = observer(({ navigation }) => {
     const { placeStore, userinfo } = useContext(Context);
     const { t } = useT();
     const [message, setMessage] = useState('');
     const [locating, setLocating] = useState(false);
 
-    // Hide the message after 4 seconds (and cancel the timer if we leave the page).
-    useEffect(() => {
-        if (!message) return undefined;
-        const timer = setTimeout(() => setMessage(''), 4000);
-        return () => clearTimeout(timer);
-    }, [message]);
+    // Hide the message after 4 seconds
+    useAutoClear(message, setMessage);
 
     const query = placeStore.place.trim();
     const disableSearch = query.length < 2;
@@ -55,7 +52,7 @@ const Search = observer(({ navigetion }) => {
         setOpen(false);
         setActive(-1);
         placeStore.setWeather(place);
-        navigetion();
+        navigation();
         placeStore.setPlace('');
     };
 
@@ -104,7 +101,7 @@ const Search = observer(({ navigetion }) => {
                 }
                 setLocating(false);
                 placeStore.setWeather(place);
-                navigetion();
+                navigation();
             },
             (error) => {
                 setLocating(false);

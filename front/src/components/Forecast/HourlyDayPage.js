@@ -21,10 +21,10 @@ const HourlyDayPage = observer(({ dayIndex, path, titleKey }) => {
     const { t, lang, locale } = useT();
     const { isLoading, data: item } = useWeather(weatherUrls.forecast(place, 2));
 
-    const navigetion = () => navigate(cityPath(path, placeStore.weather));
+    const navigation = () => navigate(cityPath(path, placeStore.weather));
 
     if (isLoading) {
-        return <WeatherPage navigetion={navigetion} isLoading />;
+        return <WeatherPage navigation={navigation} isLoading />;
     }
 
     const day = item && item.forecast && item.forecast.forecastday[dayIndex];
@@ -48,7 +48,7 @@ const HourlyDayPage = observer(({ dayIndex, path, titleKey }) => {
 
     return (
         // getSky gets the English text: the background works the same in every language
-        <WeatherPage navigetion={navigetion} sky={getSky(day.day.condition.text)}>
+        <WeatherPage navigation={navigation} sky={getSky(day.day.condition.text)}>
             <section className='card'>
                 <div className='section-head'>
                     <h1 className='section-title'>{t(titleKey, { city: location.name })}</h1>

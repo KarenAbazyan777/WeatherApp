@@ -18,10 +18,10 @@ const ShowCurrentWeather = observer(() => {
     const { t, lang, locale } = useT();
     const { isLoading, data: item } = useWeather(weatherUrls.current(place));
 
-    const navigetion = () => navigate(cityPath('now', placeStore.weather));
+    const navigation = () => navigate(cityPath('now', placeStore.weather));
 
     if (isLoading) {
-        return <WeatherPage navigetion={navigetion} isLoading />;
+        return <WeatherPage navigation={navigation} isLoading />;
     }
 
     if (!item || !item.main) {
@@ -46,7 +46,7 @@ const ShowCurrentWeather = observer(() => {
 
     return (
         // getSky gets the English text: the background works the same in every language
-        <WeatherPage navigetion={navigetion} sky={getSky(weather.description, weather.icon.endsWith('n'))}>
+        <WeatherPage navigation={navigation} sky={getSky(weather.description, weather.icon.endsWith('n'))}>
             <section className='card'>
                 <div className='hero-main'>
                     <div>
