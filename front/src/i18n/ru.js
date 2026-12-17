@@ -86,7 +86,7 @@ const ru = {
         todayIn: 'Сегодня: {city}',
         tomorrowIn: 'Завтра: {city}',
         highLow: 'Макс. {high} · Мин. {low}',
-        rainChance: 'Вероятность дождя {percent}%',
+        precipChance: 'Вероятность осадков {percent}%',
         next7: 'Ближайшие 7 дней',
         next15: 'Ближайшие 15 дней',
         feels: 'Ощущ. {temp}',
@@ -94,7 +94,7 @@ const ru = {
         allDays: '← Все 15 дней',
         noForecast: 'Нет прогноза на {date}',
         pickDay: 'Выберите день в прогнозе на 15 дней.',
-        units: { kmh: 'км/ч', ms: 'м/с', hpa: 'гПа', km: 'км' },
+        units: { kmh: 'км/ч', hpa: 'гПа', km: 'км' },
         // wind direction for 0°, 45°, 90°... (comma separated)
         dirs: 'С,СВ,В,ЮВ,Ю,ЮЗ,З,СЗ',
     },

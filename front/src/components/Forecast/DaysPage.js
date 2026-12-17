@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Context from '../../context';
 import WeatherPage from '../WeatherPage/WeatherPage';
 import { DayCard } from './Forecast';
-import { usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
+import { useCityName, usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
 import { weatherUrls } from '../../helpers/constants/api';
 import { getSky } from '../../helpers/format';
 import { useT } from '../../i18n';
@@ -17,8 +17,9 @@ const DaysPage = observer(({ count, path, titleKey }) => {
     const { placeStore } = useContext(Context);
     const navigate = useNavigate();
     const place = usePlace();
-    const { t } = useT();
+    const { t, lang } = useT();
     const { isLoading, data: item } = useWeather(place, weatherUrls.timeline);
+    const city = useCityName(place, lang);
 
     const navigation = () => navigate(cityPath(path, placeStore.weather));
 
@@ -35,7 +36,8 @@ const DaysPage = observer(({ count, path, titleKey }) => {
             <section className='card'>
                 <div className='section-head'>
                     <h1 className='section-title'>{t(titleKey)}</h1>
-                    <p className='muted'>{item.resolvedAddress}</p>
+                    {/* Visual Crossing writes the address in the city's own language: show ours */}
+                    <p className='muted'>{city ? `${city.name}, ${city.country}` : item.resolvedAddress}</p>
                 </div>
                 <div className='days'>
                     {item.days.slice(0, count).map((day) => (

@@ -9,7 +9,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
 import { ThemeProvider } from '@mui/material/styles';
-import theme from '../../helpers/theme';
+import { useAuthTheme } from '../../helpers/theme';
 import { isValidEmail, isValidName, isValidPassword } from '../../helpers/validation';
 import Context from '../../context'
 import { observer } from 'mobx-react-lite';
@@ -25,6 +25,7 @@ const SIGNUP_ERRORS = { 409: 'auth.emailTaken', 429: 'common.tooMany' };
 
 
 const SignUp = observer(() =>{
+  const theme = useAuthTheme(); // MUI in the site's colors, light or dark
 
   
   const navigate = useNavigate();
@@ -78,7 +79,7 @@ const SignUp = observer(() =>{
             alignItems: 'center',
           }}
         >
-          <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+          <Avatar sx={{ m: 1, bgcolor: 'primary.main' }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">

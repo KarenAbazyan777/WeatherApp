@@ -126,3 +126,41 @@ test('a Latin name goes straight to the weather API (no extra request)', async (
     expect(global.fetch).toHaveBeenCalledTimes(1);
     expect(global.fetch.mock.calls[0][0]).toContain('Gyumri%2CAM');
 });
+
+test('useCityName gives the city in the user\'s language, or null when OpenWeather does not know it', async () => {
+    const { act, renderHook, waitFor } = require('@testing-library/react');
+    const { useCityName } = require('./weatherHooks');
+    global.fetch = jest.fn((url) => Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(url.includes('Ijevan')
+            ? [{ name: 'Ijevan', country: 'AM', local_names: { en: 'Ijevan', ru: 'Иджеван', hy: 'Իջևան' } }]
+            : []),
+    }));
+
+    const { result: hy } = renderHook(() => useCityName('Ijevan', 'hy'));
+    await waitFor(() => expect(hy.current).toEqual({ name: 'Իջևան', country: 'AM' }));
+
+    const { result: ru } = renderHook(() => useCityName('Ijevan', 'ru'));
+    await waitFor(() => expect(ru.current).toEqual({ name: 'Иджеван', country: 'AM' }));
+
+    const { result: unknown } = renderHook(() => useCityName('Nowhere,XX', 'hy'));
+    // let the geocoding answer arrive (inside act: it updates the hook's state)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(global.fetch).toHaveBeenCalledTimes(2); // Ijevan asked once (cached), then Nowhere,XX
+    expect(unknown.current).toBeNull(); // the page keeps the weather API's own name
+});
+
+test('"London,UK" is looked up as London,GB (UK is not a country code)', async () => {
+    const { renderHook, waitFor } = require('@testing-library/react');
+    const { useCityName } = require('./weatherHooks');
+    global.fetch = jest.fn((url) => Promise.resolve({
+        ok: true,
+        status: 200,
+        json: () => Promise.resolve(url.includes('london%2CGB')
+            ? [{ name: 'London', country: 'GB', local_names: { hy: 'Լոնդոն' } }]
+            : []),
+    }));
+    const { result } = renderHook(() => useCityName('london,UK', 'hy'));
+    await waitFor(() => expect(result.current).toEqual({ name: 'Լոնդոն', country: 'GB' }));
+});

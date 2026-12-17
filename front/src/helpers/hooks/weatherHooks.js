@@ -1,4 +1,4 @@
-import { useContext, useEffect } from 'react';
+import { useContext, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Context from '../../context';
 import { weatherUrls } from '../constants/api';
@@ -18,22 +18,52 @@ const fetchJson = (url) => fetch(url).then((res) => {
     return res.json();
 });
 
-// The three weather APIs understand different languages: Visual Crossing does not
-// know "иджеван", WeatherAPI does not know "Երևան". OpenWeather knows both, so it
-// gives us the English name ("Ijevan,AM"), which every API understands.
-// Asked once per typed name; null when it is not a real place.
-const englishNames = new Map(); // "Իջևան" -> Promise<"Ijevan,AM" | null>
-export const findEnglishName = (place) => {
-    if (!englishNames.has(place)) {
-        englishNames.set(place, fetch(weatherUrls.geocode(place))
+// OpenWeather geocoding knows a city in any language and gives back its English name,
+// country and its name in other languages: "Իջևան" ->
+// { name: 'Ijevan', country: 'AM', localNames: { ru: 'Иджеван', hy: 'Իջևան', ... } }.
+// Asked once per typed name; null when it is not a real place (or we are offline).
+const cities = new Map(); // typed name -> Promise<city | null>
+const findCity = (place) => {
+    if (!cities.has(place)) {
+        // People write "London,UK", but the country code is GB (OpenWeather finds nothing for UK)
+        const query = place.replace(/,\s*UK\s*$/i, ',GB');
+        cities.set(place, fetch(weatherUrls.geocode(query))
             .then((res) => (res.ok ? res.json() : []))
-            .then((list) => (list[0] ? `${list[0].name},${list[0].country}` : null))
+            .then((list) => (list[0]
+                ? { name: list[0].name, country: list[0].country, localNames: list[0].local_names || {} }
+                : null))
             .catch(() => {
-                englishNames.delete(place); // offline: ask again next time
+                cities.delete(place); // offline: ask again next time
                 return null;
             }));
     }
-    return englishNames.get(place);
+    return cities.get(place);
+};
+
+// The three weather APIs understand different languages: Visual Crossing does not
+// know "иджеван", WeatherAPI does not know "Երևան". The English name ("Ijevan,AM")
+// is understood by every API.
+export const findEnglishName = (place) =>
+    findCity(place).then((city) => (city ? `${city.name},${city.country}` : null));
+
+// The city's name in the user's language, for page titles: useCityName('Ijevan', 'hy')
+// -> { name: 'Իջևան', country: 'AM' }. Each weather API writes the place in its own way
+// (and Visual Crossing in the local language), so the pages use this one instead.
+// null until it is known, or when OpenWeather does not know the place: then the page
+// shows the weather API's own name.
+export const useCityName = (place, lang) => {
+    const [found, setFound] = useState({ place: null, city: null });
+
+    useEffect(() => {
+        let cancelled = false;
+        findCity(place).then((city) => {
+            if (!cancelled) setFound({ place, city });
+        });
+        return () => { cancelled = true; };
+    }, [place]);
+
+    const city = found.place === place ? found.city : null;
+    return city ? { name: city.localNames[lang] || city.name, country: city.country } : null;
 };
 
 // A letter that is not Latin (Armenian, Cyrillic...). Such names are turned into English

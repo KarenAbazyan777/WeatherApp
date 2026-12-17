@@ -3,7 +3,7 @@ import { observer } from 'mobx-react-lite';
 import { useNavigate } from 'react-router-dom';
 import Context from '../../context';
 import WeatherPage from '../WeatherPage/WeatherPage';
-import { usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
+import { useCityName, usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
 import { weatherUrls } from '../../helpers/constants/api';
 import { dateBuilder } from '../../helpers/constants/timezone';
 import { getSky, useTemp, windDirection } from '../../helpers/format';
@@ -17,6 +17,7 @@ const ShowCurrentWeather = observer(() => {
     const temp = useTemp();
     const { t, lang, locale } = useT();
     const { isLoading, data: item } = useWeather(place, weatherUrls.current);
+    const city = useCityName(place, lang);
 
     const navigation = () => navigate(cityPath('now', placeStore.weather));
 
@@ -34,12 +35,13 @@ const ShowCurrentWeather = observer(() => {
     const descriptionText = description.charAt(0).toUpperCase() + description.slice(1);
     const units = (u) => t(`weather.units.${u}`);
 
-    // openweathermap with units=metric: temperature °C, wind m/s, visibility m
+    // openweathermap with units=metric: temperature °C, wind m/s, visibility m.
+    // Wind is shown in km/h (m/s × 3.6), the same unit as the forecast pages.
     const stats = [
         { label: t('weather.feelsLike'), value: temp(item.main.feels_like) },
         { label: t('weather.lowHigh'), value: `${temp(item.main.temp_min)} / ${temp(item.main.temp_max)}` },
         { label: t('weather.humidity'), value: `${item.main.humidity}%` },
-        { label: t('weather.wind'), value: `${item.wind.speed} ${units('ms')} ${windDirection(item.wind.deg, t('weather.dirs'))}` },
+        { label: t('weather.wind'), value: `${Math.round(item.wind.speed * 3.6)} ${units('kmh')} ${windDirection(item.wind.deg, t('weather.dirs'))}` },
         { label: t('weather.pressure'), value: `${item.main.pressure} ${units('hpa')}` },
         { label: t('weather.visibility'), value: item.visibility != null ? `${(item.visibility / 1000).toFixed(1)} ${units('km')}` : '—' },
     ];
@@ -50,7 +52,7 @@ const ShowCurrentWeather = observer(() => {
             <section className='card'>
                 <div className='hero-main'>
                     <div>
-                        <h1 className='hero-city'>{item.name}, {item.sys.country}</h1>
+                        <h1 className='hero-city'>{city ? city.name : item.name}, {item.sys.country}</h1>
                         <p className='muted'>{t('weather.updated', { date: dateBuilder(item.timezone, item.dt, locale) })}</p>
                     </div>
                     <div className='hero-temp'>

@@ -23,7 +23,7 @@ test('every {placeholder} in English exists in the translations too', () => {
 
 test('translate fills placeholders and falls back to English, then to the key', () => {
     expect(translate('ru', 'weather.feels', { temp: '5°' })).toBe('Ощущ. 5°');
-    expect(translate('hy', 'weather.rainChance', { percent: 40 })).toBe('Անձրևի հավանականություն 40%');
+    expect(translate('hy', 'weather.precipChance', { percent: 40 })).toBe('Տեղումների հավանականություն 40%');
     expect(translate('xx', 'common.signIn')).toBe('Sign in');
     expect(translate('ru', 'no.such.key')).toBe('no.such.key');
 });

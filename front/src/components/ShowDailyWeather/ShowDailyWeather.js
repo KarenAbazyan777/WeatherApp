@@ -4,7 +4,7 @@ import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import Context from '../../context';
 import WeatherPage from '../WeatherPage/WeatherPage';
 import { HourlyForecast } from '../Forecast/Forecast';
-import { usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
+import { useCityName, usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
 import { weatherUrls, weatherIcon } from '../../helpers/constants/api';
 import { formatDay, getSky, round, useTemp } from '../../helpers/format';
 import { translateCondition, useT } from '../../i18n';
@@ -20,6 +20,7 @@ const ShowDailyWeather = observer(() => {
 
     // Same request as Weekly / 15 Days: the day is picked from that data.
     const { isLoading, data: item } = useWeather(place, weatherUrls.timeline);
+    const city = useCityName(place, lang);
 
     const navigation = () => navigate(cityPath('daily', placeStore.weather, date));
 
@@ -68,12 +69,12 @@ const ShowDailyWeather = observer(() => {
             <section className='card'>
                 <div className='section-head'>
                     <h1 className='section-title'>{formatDay(day.datetime, locale).long}</h1>
-                    <p className='muted'>{item.resolvedAddress}</p>
+                    <p className='muted'>{city ? `${city.name}, ${city.country}` : item.resolvedAddress}</p>
                 </div>
                 <div className='summary'>
                     <span className='pill'>{translateCondition(day.conditions, lang)}</span>
                     <span className='pill'>{t('weather.highLow', { high: temp(day.tempmax), low: temp(day.tempmin) })}</span>
-                    <span className='pill'>{t('weather.rainChance', { percent: round(day.precipprob || 0) })}</span>
+                    <span className='pill'>{t('weather.precipChance', { percent: round(day.precipprob || 0) })}</span>
                 </div>
                 <HourlyForecast hours={hours} />
             </section>

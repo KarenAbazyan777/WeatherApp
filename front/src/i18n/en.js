@@ -87,7 +87,7 @@ const en = {
         todayIn: 'Today in {city}',
         tomorrowIn: 'Tomorrow in {city}',
         highLow: 'High {high} · Low {low}',
-        rainChance: 'Rain chance {percent}%',
+        precipChance: 'Precipitation {percent}%',
         next7: 'Next 7 days',
         next15: 'Next 15 days',
         feels: 'Feels {temp}',
@@ -95,7 +95,7 @@ const en = {
         allDays: '← All 15 days',
         noForecast: 'No forecast for {date}',
         pickDay: 'Pick a day from the 15-day forecast.',
-        units: { kmh: 'km/h', ms: 'm/s', hpa: 'hPa', km: 'km' },
+        units: { kmh: 'km/h', hpa: 'hPa', km: 'km' },
         // wind direction for 0°, 45°, 90°... (comma separated)
         dirs: 'N,NE,E,SE,S,SW,W,NW',
     },

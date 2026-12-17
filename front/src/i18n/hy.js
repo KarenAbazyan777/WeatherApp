@@ -86,7 +86,7 @@ const hy = {
         todayIn: 'Այսօր՝ {city}',
         tomorrowIn: 'Վաղը՝ {city}',
         highLow: 'Առավ. {high} · Նվազ. {low}',
-        rainChance: 'Անձրևի հավանականություն {percent}%',
+        precipChance: 'Տեղումների հավանականություն {percent}%',
         next7: 'Առաջիկա 7 օրը',
         next15: 'Առաջիկա 15 օրը',
         feels: 'Զգաց. {temp}',
@@ -94,7 +94,7 @@ const hy = {
         allDays: '← Բոլոր 15 օրերը',
         noForecast: '{date}-ի համար կանխատեսում չկա',
         pickDay: 'Ընտրեք օր 15 օրվա կանխատեսումից։',
-        units: { kmh: 'կմ/ժ', ms: 'մ/վ', hpa: 'հՊա', km: 'կմ' },
+        units: { kmh: 'կմ/ժ', hpa: 'հՊա', km: 'կմ' },
         // wind direction for 0°, 45°, 90°... (comma separated)
         dirs: 'հյուսիսային,հյուսիս-արևելյան,արևելյան,հարավ-արևելյան,հարավային,հարավ-արևմտյան,արևմտյան,հյուսիս-արևմտյան',
     },

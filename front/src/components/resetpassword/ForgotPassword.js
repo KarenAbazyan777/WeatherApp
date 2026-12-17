@@ -8,7 +8,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
 import { ThemeProvider } from '@mui/material/styles';
-import theme from '../../helpers/theme';
+import { useAuthTheme } from '../../helpers/theme';
 import { isValidEmail } from '../../helpers/validation';
 import { API_URL, jsonHeaders } from '../../helpers/constants/api';
 import { rejectWithStatus } from '../../helpers/auth';
@@ -16,6 +16,7 @@ import { useT } from '../../i18n';
 
 
 const ForgotPassword = observer(() => {
+  const theme = useAuthTheme(); // MUI in the site's colors, light or dark
     const { t } = useT();
     const [useremail, setUserEmail] = useState('');
     const [sent, setSent] = useState(false);
@@ -45,7 +46,7 @@ const ForgotPassword = observer(() => {
             <ThemeProvider theme={theme}>
                 <Container component="main" maxWidth="xs">
                     <Box sx={{ marginTop: 8, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                        <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+                        <Avatar sx={{ m: 1, bgcolor: 'primary.main' }}>
                             <LockOutlinedIcon />
                         </Avatar>
                         <Typography component="h1" variant="h5">

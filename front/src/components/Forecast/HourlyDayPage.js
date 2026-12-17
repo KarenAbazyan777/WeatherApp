@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import Context from '../../context';
 import WeatherPage from '../WeatherPage/WeatherPage';
 import { HourlyForecast } from './Forecast';
-import { usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
+import { useCityName, usePlace, useWeather } from '../../helpers/hooks/weatherHooks';
 import { weatherUrls } from '../../helpers/constants/api';
 import { absoluteUrl, formatDay, getSky, useTemp } from '../../helpers/format';
 import { translateCondition, useT } from '../../i18n';
@@ -23,6 +23,7 @@ const HourlyDayPage = observer(({ dayIndex, path, titleKey }) => {
     const temp = useTemp();
     const { t, lang, locale } = useT();
     const { isLoading, data: item } = useWeather(place, twoDayForecast);
+    const city = useCityName(place, lang);
 
     const navigation = () => navigate(cityPath(path, placeStore.weather));
 
@@ -54,15 +55,19 @@ const HourlyDayPage = observer(({ dayIndex, path, titleKey }) => {
         <WeatherPage navigation={navigation} sky={getSky(day.day.condition.text)}>
             <section className='card'>
                 <div className='section-head'>
-                    <h1 className='section-title'>{t(titleKey, { city: location.name })}</h1>
+                    <h1 className='section-title'>{t(titleKey, { city: city ? city.name : location.name })}</h1>
                     <p className='muted'>
-                        {location.region ? `${location.region}, ` : ''}{location.country} · {formatDay(day.date, locale).long}
+                        {city
+                            ? `${city.name}, ${city.country}`
+                            : `${location.region ? `${location.region}, ` : ''}${location.country}`}
+                        {' · '}{formatDay(day.date, locale).long}
                     </p>
                 </div>
                 <div className='summary'>
                     <span className='pill'>{translateCondition(day.day.condition.text, lang)}</span>
                     <span className='pill'>{t('weather.highLow', { high: temp(day.day.maxtemp_c), low: temp(day.day.mintemp_c) })}</span>
-                    <span className='pill'>{t('weather.rainChance', { percent: day.day.daily_chance_of_rain })}</span>
+                    <span className='pill'>{/* rain or snow, whichever is more likely: "Light snow" next to "rain 0%" was confusing */}
+                    {t('weather.precipChance', { percent: Math.max(day.day.daily_chance_of_rain || 0, day.day.daily_chance_of_snow || 0) })}</span>
                 </div>
                 <HourlyForecast hours={hours} />
             </section>

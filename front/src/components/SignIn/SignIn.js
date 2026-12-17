@@ -10,7 +10,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import Typography from '@mui/material/Typography';
 import Container from '@mui/material/Container';
 import { ThemeProvider } from '@mui/material/styles';
-import theme from '../../helpers/theme';
+import { useAuthTheme } from '../../helpers/theme';
 import Context from '../../context';
 import { observer } from 'mobx-react-lite';
 import { API_URL, jsonHeaders } from '../../helpers/constants/api';
@@ -26,6 +26,7 @@ const SIGNIN_ERRORS = { 400: 'auth.invalidLogin', 401: 'auth.invalidLogin', 429:
 
 
 const  SignIn = observer(()=>{
+  const theme = useAuthTheme(); // MUI in the site's colors, light or dark
 
   const navigate = useNavigate();
   // Set by the reset-password page after a successful change
@@ -121,7 +122,7 @@ useAutoClear(loginError, setLoginError);
             alignItems: 'center',
           }}
         >
-          <Avatar sx={{ m: 1, bgcolor: 'secondary.main' }}>
+          <Avatar sx={{ m: 1, bgcolor: 'primary.main' }}>
             <LockOutlinedIcon />
           </Avatar>
           <Typography component="h1" variant="h5">
@@ -161,8 +162,9 @@ useAutoClear(loginError, setLoginError);
             >
               {t('auth.signInButton')}
             </Button>
-            <Grid container>
-              <Grid item xs>
+            {/* space-between + spacing: on a phone the two links wrap instead of running together */}
+            <Grid container justifyContent="space-between" columnSpacing={2} rowSpacing={1}>
+              <Grid item>
                 <Link component={RouterLink} to='/forgotpassword' variant="body2">
                   {t('auth.forgot')}
                 </Link>
