@@ -65,10 +65,13 @@ The frontend calls the weather APIs directly; the backend only handles accounts,
   - JWT auth; the user always comes from the token, never from the request body
   - passwords hashed with bcrypt; email-confirmation and reset links are one-time and stored only as SHA-256 hashes
   - rate limits on sign-in, sign-up, reset and confirmation; helmet headers; 10 kB body limit
-  - inputs checked against NoSQL injection (`{"$gt": ""}`)
-  - the API never says whether an email is registered
+  - inputs checked against NoSQL injection (`{"$gt": ""}`) and for type and length (an object instead of text gets 400, not 500)
+  - a password reset ends every earlier session (`tokenVersion` in the JWT)
+  - names and links are HTML-escaped in emails
+  - sign in, password reset and “send the link again” give the same answer, in the same time, whether the email is registered or not
+  - **known trade-off:** sign up answers 409 “email already exists”, so it does reveal registered emails. This is kept on purpose for a clear sign-up experience; it is limited by the sign-up rate limit (5 per hour per IP). The stricter option would be to always answer “check your email” and notify the owner instead.
 - **Atomic database updates** – saved places use MongoDB `$push` / `$pull` in one query, so two requests at the same time can't overwrite each other.
-- **Email on a free host** – Render's free plan blocks SMTP ports, so production email goes through Brevo's HTTPS API; locally it can use Gmail SMTP or just print the links to the console. `/health` reports the email status.
+- **Email on a free host** – Render's free plan blocks SMTP ports, so production email goes through Brevo's HTTPS API; locally it can use Gmail SMTP or just print the links to the console. `/health` reports whether email works (details only in the server logs).
 - **Translations without a library** – a 40-line `useT()` hook with three dictionaries. The weather APIs have no Armenian, so condition texts (“Light rain” → “Թույլ անձրև”) and Armenian dates are translated in the app. A test checks that all languages have exactly the same keys.
 - **Friendly on a sleeping server** – Render's free plan sleeps after 15 minutes; the site wakes it up on load, and My account explains the wait instead of showing a silent spinner.
 
@@ -134,7 +137,7 @@ Email is optional: without it, confirmation and password-reset links are printed
 
 ## Tests
 
-**Backend – 32 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
+**Backend – 33 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
 
 ```bash
 cd back
@@ -149,7 +152,7 @@ npm test
 - **Input checks** – objects or numbers instead of text get 400, names with HTML are refused, two sign-ups with the same email at the same moment give 201 + 409, email HTML is escaped
 - **Hardening** – NoSQL-injection attempts, broken JSON, oversized bodies, security headers, and the brute-force limit (429 after 10 failed sign-ins)
 
-**Frontend – 27 tests** (Jest + React Testing Library):
+**Frontend – 35 tests** (Jest + React Testing Library):
 
 ```bash
 cd front

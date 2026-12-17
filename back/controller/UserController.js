@@ -39,10 +39,15 @@ const cleanName = (value) => {
 // Only a hash of the reset token is stored, like a password.
 const hashToken = (token) => crypto.createHash('sha256').update(token).digest('hex');
 
-const generateAccessToken = (id)=>{
-    const payload = { id };
+// v = the user's tokenVersion: a password reset increases it and ends old sessions
+const generateAccessToken = (user)=>{
+    const payload = { id: user._id, v: user.tokenVersion || 0 };
     return jwt.sign(payload,process.env.JWT_ACCESS_SECRET,{expiresIn:'24h'});
 }
+
+// Compared against when the email is unknown, so that answer takes as long as
+// a wrong password (otherwise the timing shows which emails are registered).
+const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', SALT_ROUNDS);
 
 // Creates a new one-time confirmation link for `user`, saves the user and emails the link.
 // Returns false if the email could not be sent (the account is still saved,
@@ -112,7 +117,8 @@ class UserController {
             }
 
             const user = await User.findOne({useremail: email}).select('+userpassword');
-            const validPassword = user && await bcrypt.compare(userpassword, user.userpassword);
+            // bcrypt runs in both cases (see DUMMY_HASH), so both answers take the same time
+            const validPassword = await bcrypt.compare(userpassword, user ? user.userpassword : DUMMY_HASH) && Boolean(user);
 
             if(!validPassword){
                 return res.status(401).json({message: "Invalid email or password"});
@@ -127,7 +133,7 @@ class UserController {
                 });
             }
 
-            const token = generateAccessToken(user._id);
+            const token = generateAccessToken(user);
             return res.json({token, useremail: user.useremail});
         } catch (error) {
             next(error);
@@ -254,10 +260,9 @@ class UserController {
 
             const user = await User.findOne({useremail: email});
             if (user && user.isVerified === false) {
-                const sent = await startEmailVerification(user);
-                if (!sent) {
-                    return res.status(503).json({message: "Could not send the email right now, please try again later"});
-                }
+                // If sending fails it is logged; the answer stays the same, otherwise
+                // a 503 would show that this email has an unconfirmed account.
+                await startEmailVerification(user);
             }
             return res.json(answer);
         } catch (error) {
@@ -291,8 +296,9 @@ class UserController {
             try {
                 await sendPasswordResetEmail(user.useremail, link);
             } catch (error) {
+                // Logged only: a 503 here (and not for unknown emails) would show
+                // which emails are registered. The user can ask again later.
                 console.error(`❌ Could not send reset email: ${error.message}`);
-                return res.status(503).json({message: "Could not send the email right now, please try again later"});
             }
 
             return res.json(answer);
@@ -318,6 +324,7 @@ class UserController {
             }
 
             user.userpassword = await bcrypt.hash(userpassword, SALT_ROUNDS);
+            user.tokenVersion = (user.tokenVersion || 0) + 1; // signs out every device
             user.resetPasswordToken = undefined;
             user.resetPasswordExpires = undefined;
             // The reset link arrived by email, so the email is proven too.

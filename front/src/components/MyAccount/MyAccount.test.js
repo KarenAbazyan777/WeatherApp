@@ -59,3 +59,65 @@ test('awake server: shows the account, no waiting message', async () => {
     expect(screen.getByText('YEREVAN,AM')).toBeTruthy();
     expect(screen.queryByText(/Waking up the server/)).toBeNull();
 });
+
+test('StrictMode (effect runs twice): the spinner stays until the account arrives', async () => {
+    jest.useRealTimers();
+    // Answers after 50 ms, or fails at once when aborted (like a real fetch)
+    global.fetch = jest.fn((url, { signal }) => new Promise((resolve, reject) => {
+        const timer = setTimeout(() => resolve({
+            ok: true,
+            json: () => Promise.resolve({ username: 'Karen', userlname: 'A', useremail: 'k@a.com', places: [] }),
+        }), 50);
+        signal.addEventListener('abort', () => {
+            clearTimeout(timer);
+            reject(Object.assign(new Error('aborted'), { name: 'AbortError' }));
+        });
+    }));
+
+    render(
+        <React.StrictMode>
+            <Context.Provider value={{ userinfo: new UserInfo(), placeStore: new PlaceStore(), settings: new Settings() }}>
+                <MemoryRouter>
+                    <MyAccount />
+                </MemoryRouter>
+            </Context.Provider>
+        </React.StrictMode>
+    );
+    // let the first (cancelled) request finish its .catch/.finally
+    await act(async () => { await Promise.resolve(); });
+    expect(screen.getByRole('status', { name: 'Loading' })).toBeInTheDocument();
+    expect(await screen.findByText('Karen A')).toBeInTheDocument();
+});
+
+test('two deletes at once, one fails: only that place comes back', async () => {
+    jest.useRealTimers();
+    const resolvers = {};
+    global.fetch = jest.fn((url, options = {}) => {
+        if (url.endsWith('/myaccount')) {
+            return Promise.resolve({
+                ok: true,
+                json: () => Promise.resolve({ username: 'Karen', userlname: 'A', useremail: 'k@a.com', places: ['PARIS', 'ROME', 'OSLO'] }),
+            });
+        }
+        // deleteplaces: wait until the test decides the answer
+        const { place } = JSON.parse(options.body);
+        return new Promise((resolve) => { resolvers[place] = resolve; });
+    });
+
+    renderPage();
+    await screen.findByText('PARIS');
+    const removeButton = (place) => screen.getByRole('button', { name: `Remove ${place}` });
+    fireEvent.click(removeButton('PARIS'));
+    fireEvent.click(removeButton('ROME'));
+    expect(screen.queryByText('PARIS')).toBeNull();
+    expect(screen.queryByText('ROME')).toBeNull();
+
+    await act(async () => {
+        resolvers.ROME({ ok: true, json: () => Promise.resolve(['OSLO']) });
+        resolvers.PARIS({ ok: false, status: 500, json: () => Promise.resolve({}) });
+    });
+
+    expect(screen.getByText('PARIS')).toBeInTheDocument();  // its delete failed: back
+    expect(screen.queryByText('ROME')).toBeNull();          // its delete worked: stays gone
+    expect(screen.getByText('OSLO')).toBeInTheDocument();
+});

@@ -1,0 +1,59 @@
+import React from 'react';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import Context from '../../context';
+import UserInfo from '../../state/UserInfo';
+import PlaceStore from '../../state/placeStore';
+import Settings from '../../state/Settings';
+import Search from './Search';
+
+const city = (id, name) => ({ id, name, admin1: 'Region', country: 'Armenia', country_code: 'AM', feature_code: 'PPL' });
+const results = {
+    yer: [city(1, 'Yerevan'), city(2, 'Yeraskh')],
+    yere: [city(3, 'Yerevan Town'), city(4, 'Yeremia')],
+};
+
+const renderSearch = () => {
+    const placeStore = new PlaceStore();
+    const navigetion = jest.fn();
+    render(
+        <Context.Provider value={{ placeStore, userinfo: new UserInfo(), settings: new Settings() }}>
+            <MemoryRouter>
+                <Search navigetion={navigetion} />
+            </MemoryRouter>
+        </Context.Provider>
+    );
+    return { placeStore, navigetion };
+};
+
+beforeEach(() => {
+    global.fetch = jest.fn((url) => {
+        const text = new URL(url).searchParams.get('name');
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ results: results[text] || [] }) });
+    });
+});
+
+afterEach(() => {
+    delete global.fetch;
+});
+
+test('arrows move the highlight; a new list starts with nothing highlighted; Enter opens the highlighted city', async () => {
+    const { placeStore, navigetion } = renderSearch();
+    const input = screen.getByRole('combobox');
+
+    userEvent.type(input, 'yer');
+    expect(await screen.findByText('Yeraskh')).toBeInTheDocument();
+    userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(screen.getByRole('option', { name: /Yeraskh/ })).toHaveAttribute('aria-selected', 'true');
+    expect(input).toHaveAttribute('aria-activedescendant', 'city-2');
+
+    userEvent.type(input, 'e'); // "yere": a new list of cities
+    expect(await screen.findByText('Yeremia')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('option', { selected: true })).toBeNull());
+    expect(input).not.toHaveAttribute('aria-activedescendant');
+
+    userEvent.keyboard('{ArrowUp}{Enter}'); // up from "nothing" goes to the last one
+    expect(placeStore.weather).toMatch(/^Yeremia/);
+    expect(navigetion).toHaveBeenCalledTimes(1);
+});

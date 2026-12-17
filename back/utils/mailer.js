@@ -149,7 +149,8 @@ const sendVerificationEmail = (to, name, link) => sendLinkEmail({
     outro: 'If you did not sign up, ignore this email.',
 });
 
-// For GET /health: which way emails go and whether it works.
-const getEmailStatus = () => ({ mode, status });
+// For GET /health (public): which way emails go and whether it works.
+// The detailed text (it can contain the provider's error) stays in the logs.
+const getEmailStatus = () => ({ mode, ok: !/failed|unreachable/.test(status) });
 
 module.exports = { sendPasswordResetEmail, sendVerificationEmail, getEmailStatus, escapeHtml };

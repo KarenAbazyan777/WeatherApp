@@ -12,7 +12,10 @@ const UserSchema = new Schema({
     // have no value (undefined) and can still sign in. New accounts get `false`.
     isVerified:{type: Boolean},
     verifyToken:{type: String, select: false},
-    verifyExpires:{type: Date, select: false}
+    verifyExpires:{type: Date, select: false},
+    // Goes into every JWT. Increased on a password reset, so all tokens
+    // given out before (e.g. a stolen one) stop working.
+    tokenVersion:{type: Number, default: 0}
 }, { timestamps: true })
 
 module.exports = model("User",UserSchema);

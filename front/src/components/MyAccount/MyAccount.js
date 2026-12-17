@@ -80,6 +80,9 @@ const MyAccount = observer(() => {
         .finally(()=>{
             clearTimeout(slowTimer);
             clearTimeout(timeoutTimer);
+            // Cancelled because we left the page (or React re-ran this effect):
+            // a newer request may be loading now, so don't hide its spinner.
+            if(controller.signal.aborted && !timedOut) return;
             setLoading(false);
         });
 
@@ -93,8 +96,8 @@ const MyAccount = observer(() => {
 
    const deletePlace = (place)=>{
     // Remove it from the screen right away; undo if the server says no.
-    const previous = toJS(userinfo.accountInfo.places);
-    userinfo.setPlaces(previous.filter((p)=> p !== place));
+    const position = toJS(userinfo.accountInfo.places).indexOf(place);
+    userinfo.setPlaces(toJS(userinfo.accountInfo.places).filter((p)=> p !== place));
     setError('');
 
     fetch(`${API_URL}/deleteplaces`,{
@@ -103,9 +106,15 @@ const MyAccount = observer(() => {
             body:JSON.stringify({place})
         })
         .then(res=> res.ok ? res.json() : rejectWithStatus(res))
-        .then((updatedPlaces)=> userinfo.setPlaces(updatedPlaces))
+        // Success: the screen is already right. (Not replaced by the server's list:
+        // with two deletes at once, the older answer could bring the other place back.)
         .catch((err)=>{
-            userinfo.setPlaces(previous);
+            // Put back only THIS place, where it was; other changes made meanwhile stay
+            const now = userinfo.accountInfo ? toJS(userinfo.accountInfo.places) : null;
+            if(now && !now.includes(place)){
+                now.splice(Math.min(position, now.length), 0, place);
+                userinfo.setPlaces(now);
+            }
             handleError(err);
         })
    }

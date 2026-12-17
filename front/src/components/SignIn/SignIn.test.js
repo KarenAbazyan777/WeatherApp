@@ -78,3 +78,21 @@ test('nothing typed stays behind: the page opens with empty fields every time', 
     expect(screen.getByLabelText(/email/i).value).toBe('');
     expect(screen.getByLabelText(/password/i).value).toBe('');
 });
+
+test('the Sign in button works only when both fields are filled in', () => {
+    global.fetch = jest.fn();
+    renderPage();
+    const button = screen.getByRole('button', { name: 'Sign in' });
+    expect(button).toBeDisabled();
+
+    userEvent.type(screen.getByLabelText(/email/i), 'k@a');            // not an email yet
+    userEvent.type(screen.getByLabelText(/password/i), 'Secret1');
+    expect(button).toBeDisabled();
+    userEvent.type(screen.getByLabelText(/email/i), '.com');           // k@a.com
+    expect(button).toBeEnabled();
+
+    userEvent.clear(screen.getByLabelText(/password/i));
+    expect(button).toBeDisabled();
+    userEvent.type(screen.getByLabelText(/email/i), '{enter}');        // Enter does nothing either
+    expect(global.fetch).not.toHaveBeenCalled();
+});

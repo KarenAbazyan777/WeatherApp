@@ -1,3 +1,4 @@
+import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { configure } from 'mobx';
 import './index.css';
@@ -26,8 +27,12 @@ const stores = {
 wakeUpBackend();
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
+// StrictMode (development only): React runs effects twice and warns about
+// unsafe code, to find missing cleanups early. Production is not affected.
 root.render(
-    <Context.Provider value={stores}>
-        <App />
-    </Context.Provider>
+    <React.StrictMode>
+        <Context.Provider value={stores}>
+            <App />
+        </Context.Provider>
+    </React.StrictMode>
 );

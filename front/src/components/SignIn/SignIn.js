@@ -1,7 +1,6 @@
 import React, { useContext, useEffect, useState } from 'react';
 import Avatar from '@mui/material/Avatar';
 import Button from '@mui/material/Button';
-import CssBaseline from '@mui/material/CssBaseline';
 import TextField from '@mui/material/TextField';
 import Link from '@mui/material/Link';
 import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
@@ -17,6 +16,7 @@ import { observer } from 'mobx-react-lite';
 import { API_URL, jsonHeaders } from '../../helpers/constants/api';
 import { rejectWithStatus } from '../../helpers/auth';
 import { useT } from '../../i18n';
+import { isValidEmail } from '../../helpers/validation';
 
 // HTTP status from the server -> translation key of the message to show
 const SIGNIN_ERRORS = { 400: 'auth.invalidLogin', 401: 'auth.invalidLogin', 429: 'common.tooMany' };
@@ -37,6 +37,8 @@ const  SignIn = observer(()=>{
   const [useremail, setUserEmail] = useState('');
   const [userpassword, setUserPassword] = useState('');
   const [sending, setSending] = useState(false);
+  // Nothing to send until both fields are filled in (and the email looks like one)
+  const isDisabled = sending || !isValidEmail(useremail) || !userpassword;
 
 // translation key (e.g. 'auth.invalidLogin'), translated when shown
 const [loginError, setLoginError] = useState('');
@@ -65,7 +67,7 @@ useEffect(() => {
 
   const handleSignIn = (e)=>{
     e.preventDefault(); // runs from the form's submit (button or Enter): don't reload the page
-    if (sending) return;
+    if (isDisabled) return;
     setSending(true);
     fetch(`${API_URL}/signin`,{
        method:"POST",
@@ -114,7 +116,6 @@ useEffect(() => {
         )}
       <ThemeProvider theme={theme}>
       <Container component="main" maxWidth="xs">
-        <CssBaseline />
         <Box
           sx={{
             marginTop: 8,
@@ -156,7 +157,7 @@ useEffect(() => {
             />
             <Button
               type="submit"
-              disabled={sending}
+              disabled={isDisabled}
               fullWidth
               variant="contained"
               sx={{ mt: 3, mb: 2 }}

@@ -235,6 +235,13 @@ describe('Weather API', () => {
             assert.equal((await api('/auth/signin', { body: { useremail: 'test@mail.com', userpassword: 'abc123' } })).status, 401);
             assert.equal((await api('/auth/signin', { body: { useremail: 'test@mail.com', userpassword: 'newpass1' } })).status, 200);
         });
+
+        it('a password reset ends the sessions made before it (old token -> 401)', async () => {
+            assert.equal((await api('/auth/myaccount', { token })).status, 401);
+            const r = await api('/auth/signin', { body: { useremail: 'test@mail.com', userpassword: 'newpass1' } });
+            token = r.body.token; // the new session works
+            assert.equal((await api('/auth/myaccount', { token })).status, 200);
+        });
     });
 
     describe('delete account', () => {
@@ -302,6 +309,9 @@ describe('Weather API', () => {
             assert.equal(r.body.ok, true);
             assert.equal(r.body.database, 'connected');
             assert.equal(r.body.email.mode, 'console');
+            // only ok/not ok: the provider's error text is not shown to the public
+            assert.equal(typeof r.body.email.ok, 'boolean');
+            assert.equal(r.body.email.status, undefined);
         });
 
         // Last on purpose: after this the test IP is blocked for sign in.

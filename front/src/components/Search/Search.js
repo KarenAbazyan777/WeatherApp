@@ -36,15 +36,20 @@ const Search = observer(({ navigetion }) => {
     // City suggestions under the input
     const suggestions = useCitySuggestions(placeStore.place);
     const [open, setOpen] = useState(false);       // is the list shown
-    const [active, setActive] = useState(-1);      // highlighted row (keyboard), -1 = none
+    // Highlighted row (keyboard), -1 = none. It belongs to one list of suggestions:
+    // when a new list arrives, nothing is highlighted. Worked out during render,
+    // so no extra effect and no extra render are needed.
+    const [highlight, setHighlight] = useState({ list: null, index: -1 });
+    const active = highlight.list === suggestions ? highlight.index : -1;
+    const setActive = (update) => setHighlight({
+        list: suggestions,
+        index: typeof update === 'function' ? update(active) : update,
+    });
     const showList = open && suggestions.length > 0;
     // The highlighted suggestion, or null. `active` can briefly point past the end
     // of the list (e.g. right after picking a city the list becomes empty), so
     // never read suggestions[active] without this check.
     const activeItem = showList && active >= 0 && active < suggestions.length ? suggestions[active] : null;
-
-    // New results -> nothing highlighted yet
-    useEffect(() => setActive(-1), [suggestions]);
 
     const goTo = (place) => {
         setOpen(false);
