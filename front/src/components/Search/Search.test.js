@@ -80,3 +80,23 @@ test('a place is saved under one spelling: "Իջևան", "иджеван" and "I
     expect(saved).toEqual(['IJEVAN,AM', 'IJEVAN,AM', 'IJEVAN,AM']);
     localStorage.removeItem('token');
 });
+
+test('saving a place that is already saved says so, not "Added"', async () => {
+    localStorage.setItem('token', 'test-token');
+    global.fetch = jest.fn((url) => {
+        if (url.includes('/geo/1.0/direct')) {
+            return Promise.resolve({ ok: true, json: () => Promise.resolve([{ name: 'Ijevan', country: 'AM' }]) });
+        }
+        if (url.endsWith('/places')) {
+            return Promise.resolve({ ok: false, status: 409, json: () => Promise.resolve({ message: 'Place already added' }) });
+        }
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ results: [] }) });
+    });
+    const { placeStore } = renderSearch();
+    act(() => placeStore.setWeather('Ijevan'));
+
+    userEvent.click(screen.getByRole('button', { name: /save place/i }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Already in your places');
+    localStorage.removeItem('token');
+});

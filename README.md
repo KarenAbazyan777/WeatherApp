@@ -152,7 +152,7 @@ npm test
 - **Input checks** – objects or numbers instead of text get 400, names with HTML are refused, two sign-ups with the same email at the same moment give 201 + 409, email HTML is escaped
 - **Hardening** – NoSQL-injection attempts, broken JSON, oversized bodies, security headers, and the brute-force limit (429 after 10 failed sign-ins)
 
-**Frontend – 41 tests** (Jest + React Testing Library):
+**Frontend – 42 tests** (Jest + React Testing Library):
 
 ```bash
 cd front

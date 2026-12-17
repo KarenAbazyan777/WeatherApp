@@ -135,7 +135,8 @@ const Search = observer(({ navigation }) => {
                     logout(userinfo);
                     return setMessage(t('search.sessionExpired'));
                 }
-                setMessage(error.status === 409 ? t('search.added') : t('common.somethingWrong'));
+                // 409: the server already has this place (nothing was added twice)
+                setMessage(error.status === 409 ? t('search.alreadySaved') : t('common.somethingWrong'));
             });
     };
 

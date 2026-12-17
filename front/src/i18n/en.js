@@ -68,6 +68,7 @@ const en = {
         savePlace: '☆ Save place',
         signInToSave: 'Sign in to save places',
         added: 'Added to your places ✓',
+        alreadySaved: 'Already in your places',
         sessionExpired: 'Session expired, please sign in again',
         noGeo: 'Your browser cannot share its location',
         geoBlocked: 'Location access was blocked. Allow it in the browser to use this.',
