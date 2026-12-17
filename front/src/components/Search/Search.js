@@ -5,6 +5,7 @@ import Context from '../../context';
 import { API_URL, authHeaders, weatherUrls } from '../../helpers/constants/api';
 import { isLoggedIn, logout, rejectWithStatus } from '../../helpers/auth';
 import { useCitySuggestions } from '../../helpers/hooks/useCitySuggestions';
+import { findEnglishName } from '../../helpers/hooks/weatherHooks';
 import { useT } from '../../i18n';
 import { cityPath } from '../../helpers/paths';
 import { useAutoClear } from '../../helpers/hooks/useAutoClear';
@@ -117,11 +118,16 @@ const Search = observer(({ navigation }) => {
         if (!(userinfo.isAuth || isLoggedIn())) {
             return setMessage(t('search.signInToSave'));
         }
-        fetch(`${API_URL}/places`, {
-            method: 'POST',
-            headers: authHeaders(),
-            body: JSON.stringify({ place: placeStore.weather.toUpperCase() }),
-        })
+        const typed = placeStore.weather;
+        // One spelling per city, so "Իջևան", "иджеван" and "Ijevan" are saved once,
+        // as "IJEVAN,AM" (the server refuses a place that is already in the list).
+        // Not found (or offline): save the name as it was typed.
+        findEnglishName(typed)
+            .then((english) => fetch(`${API_URL}/places`, {
+                method: 'POST',
+                headers: authHeaders(),
+                body: JSON.stringify({ place: (english || typed).toUpperCase() }),
+            }))
             .then((res) => (res.ok ? res.json() : rejectWithStatus(res)))
             .then(() => setMessage(t('search.added')))
             .catch((error) => {

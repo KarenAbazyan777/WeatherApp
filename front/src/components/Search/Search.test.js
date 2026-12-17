@@ -1,5 +1,5 @@
 import React from 'react';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import Context from '../../context';
@@ -56,4 +56,27 @@ test('arrows move the highlight; a new list starts with nothing highlighted; Ent
     userEvent.keyboard('{ArrowUp}{Enter}'); // up from "nothing" goes to the last one
     expect(placeStore.weather).toMatch(/^Yeremia/);
     expect(navigation).toHaveBeenCalledTimes(1);
+});
+
+test('a place is saved under one spelling: "Իջևան", "иджеван" and "Ijevan" all become "IJEVAN,AM"', async () => {
+    localStorage.setItem('token', 'test-token');
+    const saved = [];
+    global.fetch = jest.fn((url, options) => {
+        if (url.includes('/geo/1.0/direct')) {
+            return Promise.resolve({ ok: true, json: () => Promise.resolve([{ name: 'Ijevan', country: 'AM' }]) });
+        }
+        if (url.endsWith('/places')) saved.push(JSON.parse(options.body).place);
+        return Promise.resolve({ ok: true, json: () => Promise.resolve({ results: [] }) });
+    });
+    const { placeStore } = renderSearch();
+
+    const names = ['Իջևան', 'иджеван', 'Ijevan'];
+    for (const [i, name] of names.entries()) {
+        act(() => placeStore.setWeather(name)); // the store change re-renders the observer
+        userEvent.click(screen.getByRole('button', { name: /save place/i }));
+        await waitFor(() => expect(saved).toHaveLength(i + 1));
+        expect(await screen.findByRole('status')).toHaveTextContent(/added/i);
+    }
+    expect(saved).toEqual(['IJEVAN,AM', 'IJEVAN,AM', 'IJEVAN,AM']);
+    localStorage.removeItem('token');
 });

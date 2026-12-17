@@ -23,7 +23,7 @@ const fetchJson = (url) => fetch(url).then((res) => {
 // gives us the English name ("Ijevan,AM"), which every API understands.
 // Asked once per typed name; null when it is not a real place.
 const englishNames = new Map(); // "Իջևան" -> Promise<"Ijevan,AM" | null>
-const findEnglishName = (place) => {
+export const findEnglishName = (place) => {
     if (!englishNames.has(place)) {
         englishNames.set(place, fetch(weatherUrls.geocode(place))
             .then((res) => (res.ok ? res.json() : []))
@@ -36,10 +36,14 @@ const findEnglishName = (place) => {
     return englishNames.get(place);
 };
 
+// A letter that is not Latin (Armenian, Cyrillic...). Such names are turned into English
+// BEFORE asking the weather APIs: WeatherAPI skips letters it does not know and answers
+// "Իջևան,AM" with a village in Yemen it found by "AM", with 200 OK, not with an error.
+const NON_LATIN_LETTER = /(?!\p{Script=Latin})\p{L}/u;
+
 // Returns the cache entry for makeUrl(place). The same url is requested only once:
 // pages asking for it at the same time share one request (entry.promise),
 // and later visits get the saved answer right away (entry.data).
-// If the API does not know the place, it is asked once more with the English name.
 const loadWeather = (place, makeUrl) => {
     const url = makeUrl(place);
     const hit = cache.get(url);
@@ -48,13 +52,17 @@ const loadWeather = (place, makeUrl) => {
     }
 
     const entry = { time: Date.now(), data: null, promise: null };
-    entry.promise = fetchJson(url)
-        .catch(async (error) => {
-            if (!error.notFound) throw error;
+    const name = NON_LATIN_LETTER.test(place)
+        ? findEnglishName(place).then((english) => english || place)
+        : Promise.resolve(place);
+    entry.promise = name
+        .then((askedName) => fetchJson(makeUrl(askedName)).catch(async (error) => {
+            // A Latin name the API does not know: try once more with OpenWeather's English name
+            if (!error.notFound || askedName !== place) throw error;
             const english = await findEnglishName(place);
             if (!english || english.toLowerCase() === place.toLowerCase()) throw error;
             return fetchJson(makeUrl(english));
-        })
+        }))
         .then((data) => {
             entry.data = data;
             return data;

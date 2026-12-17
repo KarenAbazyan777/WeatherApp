@@ -55,7 +55,7 @@ test('no internet (fetch fails) is not "city not found" either: a message is sho
     expect(screen.queryByText('Not found page')).toBeNull();
 });
 
-test('a name the weather API does not know ("иджеван") is asked again in English, not sent to Not found', async () => {
+test('a Latin name one API does not know ("Idzhevan") is asked again by its English name, not sent to Not found', async () => {
     const { renderHook, waitFor } = require('@testing-library/react');
     const { useWeather } = require('./weatherHooks');
     const { weatherUrls } = require('../constants/api');
@@ -63,7 +63,7 @@ test('a name the weather API does not know ("иджеван") is asked again in 
     global.fetch = jest.fn((url) => {
         if (url.includes('/geo/1.0/direct')) return json([{ name: 'Ijevan', country: 'AM' }]);
         if (url.includes('Ijevan%2CAM')) return json({ days: ['ok'] });
-        return answer(400); // the API does not understand the Cyrillic name
+        return answer(400); // this API does not know the spelling
     });
     const currentWeather = new Weather();
     const wrapper = ({ children }) => (
@@ -72,7 +72,7 @@ test('a name the weather API does not know ("иджеван") is asked again in 
         </Context.Provider>
     );
 
-    const { result, rerender } = renderHook(() => useWeather('иджеван', weatherUrls.timeline), { wrapper });
+    const { result, rerender } = renderHook(() => useWeather('Idzhevan', weatherUrls.timeline), { wrapper });
 
     // renderHook is not a MobX observer, so render again once loading has finished
     await waitFor(() => expect(currentWeather.isLoading).toBe(false));
@@ -80,4 +80,49 @@ test('a name the weather API does not know ("иджеван") is asked again in 
     expect(result.current.data).toEqual({ days: ['ok'] });
     expect(global.fetch).toHaveBeenCalledTimes(3); // name -> English name -> again with it
     expect(currentWeather.error).toBe('');
+});
+
+test('a non-Latin name ("Իջևան,AM") is turned into English BEFORE the weather request', async () => {
+    const { renderHook, waitFor } = require('@testing-library/react');
+    const { useWeather } = require('./weatherHooks');
+    const { weatherUrls } = require('../constants/api');
+    const json = (data) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(data) });
+    global.fetch = jest.fn((url) => {
+        if (url.includes('/geo/1.0/direct')) return json([{ name: 'Ijevan', country: 'AM' }]);
+        if (url.includes('Ijevan%2CAM')) return json({ location: { name: 'Ijevan' } });
+        // like WeatherAPI: skips the Armenian letters, finds a village in Yemen by "AM", 200 OK
+        return json({ location: { name: "Am Mas'Am" } });
+    });
+    const currentWeather = new Weather();
+    const wrapper = ({ children }) => (
+        <Context.Provider value={{ placeStore: new PlaceStore(), currentWeather }}>
+            <MemoryRouter>{children}</MemoryRouter>
+        </Context.Provider>
+    );
+
+    const { result, rerender } = renderHook(() => useWeather('Իջևան,AM', weatherUrls.forecast), { wrapper });
+
+    await waitFor(() => expect(currentWeather.isLoading).toBe(false));
+    rerender();
+    expect(result.current.data.location.name).toBe('Ijevan');
+    expect(global.fetch).toHaveBeenCalledTimes(2); // English name, then the weather with it
+});
+
+test('a Latin name goes straight to the weather API (no extra request)', async () => {
+    const { renderHook, waitFor } = require('@testing-library/react');
+    const { useWeather } = require('./weatherHooks');
+    const { weatherUrls } = require('../constants/api');
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ days: [] }) }));
+    const currentWeather = new Weather();
+    const wrapper = ({ children }) => (
+        <Context.Provider value={{ placeStore: new PlaceStore(), currentWeather }}>
+            <MemoryRouter>{children}</MemoryRouter>
+        </Context.Provider>
+    );
+
+    renderHook(() => useWeather('Gyumri,AM', weatherUrls.timeline), { wrapper });
+
+    await waitFor(() => expect(currentWeather.isLoading).toBe(false));
+    expect(global.fetch).toHaveBeenCalledTimes(1);
+    expect(global.fetch.mock.calls[0][0]).toContain('Gyumri%2CAM');
 });

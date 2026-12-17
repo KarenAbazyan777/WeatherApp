@@ -152,7 +152,7 @@ npm test
 - **Input checks** – objects or numbers instead of text get 400, names with HTML are refused, two sign-ups with the same email at the same moment give 201 + 409, email HTML is escaped
 - **Hardening** – NoSQL-injection attempts, broken JSON, oversized bodies, security headers, and the brute-force limit (429 after 10 failed sign-ins)
 
-**Frontend – 38 tests** (Jest + React Testing Library):
+**Frontend – 41 tests** (Jest + React Testing Library):
 
 ```bash
 cd front
@@ -163,7 +163,7 @@ npm test
 - **Translations** – every language has the same keys and `{placeholders}`; weather texts and Armenian dates are translated correctly
 - **Sign in / Sign up / Reset password** – Enter submits, the right message for each server error, no page reloads, “password changed” after a reset
 - **Weather errors** – only an unknown city opens “not found”; offline or a server problem shows “Try again”; failed city searches are not cached
-- **City names in any language** – a name one weather API does not know (“иджеван”, “Երևան”) is asked again by its English name; suggestions are searched in the language of the typed letters
+- **City names in any language** – non-Latin names (“иджеван”, “Իջևան,AM”) are turned into English first, because one API silently picks a wrong town for them; a Latin name an API does not know is asked again by its English name; suggestions are searched in the language of the typed letters; a saved place is stored under one spelling (“Իջևան”, “иджеван”, “Ijevan” → `IJEVAN,AM`), so it is not saved twice
 - **Routing** – city names with `/ ? #` survive the URL; after a crash, another page can be opened
 - **Validation** – names in any alphabet, email and password rules (password at most 72 bytes, like the server)
 
