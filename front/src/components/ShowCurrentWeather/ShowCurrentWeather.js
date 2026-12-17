@@ -16,7 +16,7 @@ const ShowCurrentWeather = observer(() => {
     const place = usePlace();
     const temp = useTemp();
     const { t, lang, locale } = useT();
-    const { isLoading, data: item } = useWeather(weatherUrls.current(place));
+    const { isLoading, data: item } = useWeather(place, weatherUrls.current);
 
     const navigation = () => navigate(cityPath('now', placeStore.weather));
 

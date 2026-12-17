@@ -6,6 +6,14 @@ const DEBOUNCE_MS = 250; // wait until the user stops typing for a moment
 const CACHE_MAX_ENTRIES = 50;
 const cache = new Map(); // "yer" -> [...results], so typing back and forth is instant
 
+// Open-Meteo finds "Москва" only with language=ru and "Երևան" only with language=hy,
+// so the language is picked from the letters the user types.
+export const searchLanguage = (text) => {
+    if (/\p{Script=Armenian}/u.test(text)) return 'hy';
+    if (/\p{Script=Cyrillic}/u.test(text)) return 'ru';
+    return 'en';
+};
+
 // Open-Meteo result -> what the dropdown needs
 const toSuggestion = (r) => ({
     id: r.id,
@@ -33,7 +41,7 @@ export const useCitySuggestions = (query) => {
 
         const controller = new AbortController();
         const timer = setTimeout(() => {
-            fetch(weatherUrls.citySearch(text), { signal: controller.signal })
+            fetch(weatherUrls.citySearch(text, searchLanguage(text)), { signal: controller.signal })
                 .then((res) => {
                     // an error answer (429, 500...) must not be saved as "no cities"
                     if (!res.ok) throw new Error(`City search failed: ${res.status}`);

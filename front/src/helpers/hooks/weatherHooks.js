@@ -1,31 +1,59 @@
 import { useContext, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import Context from '../../context';
+import { weatherUrls } from '../constants/api';
 
 const CACHE_TTL_MS = 10 * 60 * 1000; // weather data stays fresh for 10 minutes
 const CACHE_MAX_ENTRIES = 30;
 const cache = new Map(); // url -> { time, data, promise }
 
-// Returns a cache entry for `url`. The same url is requested only once:
+const fetchJson = (url) => fetch(url).then((res) => {
+    if (!res.ok) {
+        const error = new Error(`Weather request failed: ${res.status}`);
+        // The weather APIs answer 400 or 404 for an unknown place.
+        // Anything else (429, 401, 500...) is a problem on their side, not a wrong city.
+        error.notFound = res.status === 400 || res.status === 404;
+        throw error;
+    }
+    return res.json();
+});
+
+// The three weather APIs understand different languages: Visual Crossing does not
+// know "иджеван", WeatherAPI does not know "Երևան". OpenWeather knows both, so it
+// gives us the English name ("Ijevan,AM"), which every API understands.
+// Asked once per typed name; null when it is not a real place.
+const englishNames = new Map(); // "Իջևան" -> Promise<"Ijevan,AM" | null>
+const findEnglishName = (place) => {
+    if (!englishNames.has(place)) {
+        englishNames.set(place, fetch(weatherUrls.geocode(place))
+            .then((res) => (res.ok ? res.json() : []))
+            .then((list) => (list[0] ? `${list[0].name},${list[0].country}` : null))
+            .catch(() => {
+                englishNames.delete(place); // offline: ask again next time
+                return null;
+            }));
+    }
+    return englishNames.get(place);
+};
+
+// Returns the cache entry for makeUrl(place). The same url is requested only once:
 // pages asking for it at the same time share one request (entry.promise),
 // and later visits get the saved answer right away (entry.data).
-const loadJson = (url) => {
+// If the API does not know the place, it is asked once more with the English name.
+const loadWeather = (place, makeUrl) => {
+    const url = makeUrl(place);
     const hit = cache.get(url);
     if (hit && Date.now() - hit.time < CACHE_TTL_MS) {
         return hit;
     }
 
     const entry = { time: Date.now(), data: null, promise: null };
-    entry.promise = fetch(url)
-        .then((res) => {
-            if (!res.ok) {
-                const error = new Error(`Weather request failed: ${res.status}`);
-                // The weather APIs answer 400 or 404 for an unknown place.
-                // Anything else (429, 401, 500...) is a problem on their side, not a wrong city.
-                error.notFound = res.status === 400 || res.status === 404;
-                throw error;
-            }
-            return res.json();
+    entry.promise = fetchJson(url)
+        .catch(async (error) => {
+            if (!error.notFound) throw error;
+            const english = await findEnglishName(place);
+            if (!english || english.toLowerCase() === place.toLowerCase()) throw error;
+            return fetchJson(makeUrl(english));
         })
         .then((data) => {
             entry.data = data;
@@ -44,15 +72,17 @@ const loadJson = (url) => {
     return entry;
 };
 
-// Loads weather data from `url` into the shared store.
+// Loads the weather for `place` into the shared store. makeUrl builds the request
+// address from a place name (e.g. weatherUrls.timeline); keep it a stable function.
 // Returns { isLoading, data } where data is the latest response (or null).
-export const useWeather = (url) => {
+export const useWeather = (place, makeUrl) => {
+    const url = makeUrl(place);
     const { currentWeather } = useContext(Context);
     const attempt = currentWeather.attempt; // "Try again" increases it and runs the effect again
     useRedirectOnError();
 
     useEffect(() => {
-        const entry = loadJson(url);
+        const entry = loadWeather(place, makeUrl);
         currentWeather.setError('');
 
         // Cached: show it immediately, no spinner, no request.
@@ -74,7 +104,7 @@ export const useWeather = (url) => {
 
         // A newer request replaces this one: ignore its late answer.
         return () => { cancelled = true; };
-    }, [url, currentWeather, attempt]);
+    }, [place, makeUrl, currentWeather, attempt]);
 
     // Data for exactly this url comes from the cache, so a page never shows
     // the previous city's data for a moment. Reading currentWeather.isLoading

@@ -19,7 +19,7 @@ const ShowDailyWeather = observer(() => {
     const { t, lang, locale } = useT();
 
     // Same request as Weekly / 15 Days: the day is picked from that data.
-    const { isLoading, data: item } = useWeather(weatherUrls.timeline(place));
+    const { isLoading, data: item } = useWeather(place, weatherUrls.timeline);
 
     const navigation = () => navigate(cityPath('daily', placeStore.weather, date));
 

@@ -18,7 +18,7 @@ const DaysPage = observer(({ count, path, titleKey }) => {
     const navigate = useNavigate();
     const place = usePlace();
     const { t } = useT();
-    const { isLoading, data: item } = useWeather(weatherUrls.timeline(place));
+    const { isLoading, data: item } = useWeather(place, weatherUrls.timeline);
 
     const navigation = () => navigate(cityPath(path, placeStore.weather));
 

@@ -24,9 +24,14 @@ const WEATHERAPI_KEY = process.env.REACT_APP_WEATHERAPI_KEY;
 const VISUALCROSSING_KEY = process.env.REACT_APP_VISUALCROSSING_KEY;
 
 export const weatherUrls = {
-    // Open-Meteo geocoding: city suggestions while typing (free, no key needed)
-    citySearch: (text) =>
-        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(text)}&count=6&language=en&format=json`,
+    // Open-Meteo geocoding: city suggestions while typing (free, no key needed).
+    // It finds a name only in the language it is written in, so lang must match: en, ru or hy.
+    citySearch: (text, lang = 'en') =>
+        `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(text)}&count=6&language=${lang}&format=json`,
+
+    // openweathermap: any language -> the place's English name and country ("Իջևան" -> Ijevan, AM)
+    geocode: (place) =>
+        `https://api.openweathermap.org/geo/1.0/direct?q=${encodeURIComponent(place)}&limit=1&appid=${OPENWEATHER_KEY}`,
 
     // openweathermap: coordinates -> nearest city name ("My location" button)
     reverseGeocode: (lat, lon) =>

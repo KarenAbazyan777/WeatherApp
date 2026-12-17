@@ -20,3 +20,15 @@ test('an error answer is not saved: the same text is asked again and then shows 
     expect(global.fetch).toHaveBeenCalledTimes(1); // asked again, not taken from the cache
     expect(result.current[0].name).toBe('Yerevan');
 });
+
+test('suggestions are asked in the language of the typed letters', async () => {
+    const { searchLanguage } = require('./useCitySuggestions');
+    expect(searchLanguage('Ереван')).toBe('ru');
+    expect(searchLanguage('Երևան')).toBe('hy');
+    expect(searchLanguage('Yerevan')).toBe('en');
+
+    global.fetch = jest.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(results) }));
+    renderHook(() => useCitySuggestions('Моск'));
+    await waitFor(() => expect(global.fetch).toHaveBeenCalledTimes(1));
+    expect(global.fetch.mock.calls[0][0]).toContain('language=ru');
+});

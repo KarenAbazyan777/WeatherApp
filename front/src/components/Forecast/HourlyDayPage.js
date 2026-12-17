@@ -10,6 +10,9 @@ import { absoluteUrl, formatDay, getSky, useTemp } from '../../helpers/format';
 import { translateCondition, useT } from '../../i18n';
 import { cityPath } from '../../helpers/paths';
 
+// Outside the component, so it is the same function on every render
+const twoDayForecast = (place) => weatherUrls.forecast(place, 2);
+
 // Today and Tomorrow pages: same request (2 days, shared via cache),
 // they only differ in which day they show.
 // titleKey: 'weather.todayIn' or 'weather.tomorrowIn'
@@ -19,7 +22,7 @@ const HourlyDayPage = observer(({ dayIndex, path, titleKey }) => {
     const place = usePlace();
     const temp = useTemp();
     const { t, lang, locale } = useT();
-    const { isLoading, data: item } = useWeather(weatherUrls.forecast(place, 2));
+    const { isLoading, data: item } = useWeather(place, twoDayForecast);
 
     const navigation = () => navigate(cityPath(path, placeStore.weather));
 
