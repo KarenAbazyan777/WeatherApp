@@ -49,6 +49,14 @@ const generateAccessToken = (user)=>{
 // a wrong password (otherwise the timing shows which emails are registered).
 const DUMMY_HASH = bcrypt.hashSync('not-a-real-password', SALT_ROUNDS);
 
+// Runs `work` without making the answer wait for it. Saving a token and sending
+// an email takes time, and only happens for registered emails: if the answer
+// waited, its timing would show which emails are registered.
+// The answer is already sent, so an error can only be logged.
+const runInBackground = (name, work) => {
+    work().catch((error) => console.error(`❌ ${name} failed: ${error.message}`));
+};
+
 // Creates a new one-time confirmation link for `user`, saves the user and emails the link.
 // Returns false if the email could not be sent (the account is still saved,
 // so the user can ask for the link again later).
@@ -259,12 +267,11 @@ class UserController {
             const answer = {message: "If this account needs confirmation, a new link was sent"};
 
             const user = await User.findOne({useremail: email});
+            res.json(answer);
+
             if (user && user.isVerified === false) {
-                // If sending fails it is logged; the answer stays the same, otherwise
-                // a 503 would show that this email has an unconfirmed account.
-                await startEmailVerification(user);
+                runInBackground('Resending the confirmation email', () => startEmailVerification(user));
             }
-            return res.json(answer);
         } catch (error) {
             next(error);
         }
@@ -283,25 +290,17 @@ class UserController {
             const answer = {message: "If this email is registered, a reset link was sent"};
 
             const user = await User.findOne({useremail: email});
-            if (!user) {
-                return res.json(answer);
+            res.json(answer);
+
+            if (user) {
+                runInBackground('Sending the reset email', async () => {
+                    const token = crypto.randomBytes(32).toString('hex');
+                    user.resetPasswordToken = hashToken(token);
+                    user.resetPasswordExpires = Date.now() + RESET_TOKEN_TTL_MS;
+                    await user.save();
+                    await sendPasswordResetEmail(user.useremail, `${CLIENT_URL}/resetpassword/${token}`);
+                });
             }
-
-            const token = crypto.randomBytes(32).toString('hex');
-            user.resetPasswordToken = hashToken(token);
-            user.resetPasswordExpires = Date.now() + RESET_TOKEN_TTL_MS;
-            await user.save();
-
-            const link = `${CLIENT_URL}/resetpassword/${token}`;
-            try {
-                await sendPasswordResetEmail(user.useremail, link);
-            } catch (error) {
-                // Logged only: a 503 here (and not for unknown emails) would show
-                // which emails are registered. The user can ask again later.
-                console.error(`❌ Could not send reset email: ${error.message}`);
-            }
-
-            return res.json(answer);
         } catch (error) {
             next(error);
         }

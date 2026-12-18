@@ -30,11 +30,33 @@ console.warn = () => {};
 const { MongoMemoryServer } = require('mongodb-memory-server-core');
 const mongoose = require('mongoose');
 const bcrypt = require('bcrypt');
+
+// Lets a test make the email service slow: every email first waits for `emailGate`.
+// Must be set up before the app loads, because the controller imports these functions.
+let emailGate = Promise.resolve();
+const mailer = require('../utils/mailer');
+for (const name of ['sendPasswordResetEmail', 'sendVerificationEmail']) {
+    const send = mailer[name];
+    mailer[name] = async (...args) => { await emailGate; return send(...args); };
+}
+
 const app = require('../app');
 
 let mongo;
 let server;
 let BASE;
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+// "Forgot password" and "send again" answer first and send the email after that,
+// so a test has to wait until `check` is true (at most 3 seconds).
+const waitFor = async (check, what) => {
+    for (let i = 0; i < 300; i++) {
+        if (check()) return;
+        await sleep(10);
+    }
+    assert.fail(`waited too long for: ${what}`);
+};
 
 // Small helper: call the API, return { status, body }
 const api = async (path, { body, token, method, ip } = {}) => {
@@ -116,6 +138,7 @@ describe('Weather API', () => {
             links.verify = null;
             assert.equal((await api('/auth/resendverification', { body: { useremail: 'test@mail.com' } })).status, 200);
             assert.equal((await api('/auth/resendverification', { body: { useremail: 'nobody@mail.com' } })).status, 200);
+            await sleep(200); // an email would be sent after the answer
             assert.equal(links.verify, null);
         });
 
@@ -124,7 +147,7 @@ describe('Weather API', () => {
             await api('/auth/signup', { body: { username: 'Ann', userlname: 'B', useremail: 'ann@mail.com', userpassword: 'abc123' } });
             const oldLink = links.verify;
             await api('/auth/resendverification', { body: { useremail: 'ann@mail.com' } });
-            assert.ok(links.verify && links.verify !== oldLink);
+            await waitFor(() => links.verify !== oldLink, 'a new confirmation link');
             assert.equal((await api('/auth/verifyemail', { body: { token: oldLink } })).status, 400);
         });
 
@@ -139,6 +162,7 @@ describe('Weather API', () => {
         it('a password reset by email also confirms the account', async () => {
             links.reset = null;
             await api('/auth/forgotpassword', { body: { useremail: 'ann@mail.com' } });
+            await waitFor(() => links.reset, 'the reset link');
             await api('/auth/resetpassword', { body: { token: links.reset, userpassword: 'annpass1' } });
             assert.equal((await api('/auth/signin', { body: { useremail: 'ann@mail.com', userpassword: 'annpass1' } })).status, 200);
         });
@@ -222,9 +246,30 @@ describe('Weather API', () => {
         it('same answer for unknown and known emails; only the known one gets a link', async () => {
             links.reset = null;
             assert.equal((await api('/auth/forgotpassword', { body: { useremail: 'nobody@mail.com' } })).status, 200);
+            await sleep(200); // an email would be sent after the answer
             assert.equal(links.reset, null);
             assert.equal((await api('/auth/forgotpassword', { body: { useremail: 'test@mail.com' } })).status, 200);
-            assert.ok(links.reset);
+            await waitFor(() => links.reset, 'the reset link');
+        });
+
+        it('"forgot password" and "send again" do not wait for the email (timing would show who is registered)', async () => {
+            const ip = '10.0.0.40';
+            await api('/auth/signup', { ip, body: { ...USER, useremail: 'slow@mail.com' } });
+
+            for (const path of ['/auth/forgotpassword', '/auth/resendverification']) {
+                links.reset = links.verify = null;
+                let emailSent = false;
+                emailGate = sleep(1000).then(() => { emailSent = true; });
+                assert.equal((await api(path, { ip, body: { useremail: 'slow@mail.com' } })).status, 200);
+                assert.equal(emailSent, false, `${path} answered before the email was sent`);
+                await waitFor(() => links.reset || links.verify, `the link from ${path}`);
+            }
+            emailGate = Promise.resolve();
+
+            // The next test uses the reset link of the main user.
+            links.reset = null;
+            await api('/auth/forgotpassword', { ip, body: { useremail: 'test@mail.com' } });
+            await waitFor(() => links.reset, 'the reset link');
         });
 
         it('fake token refused; real token works once; then only the new password works', async () => {

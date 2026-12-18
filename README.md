@@ -68,7 +68,7 @@ The frontend calls the weather APIs directly; the backend only handles accounts,
   - inputs checked against NoSQL injection (`{"$gt": ""}`) and for type and length (an object instead of text gets 400, not 500)
   - a password reset ends every earlier session (`tokenVersion` in the JWT)
   - names and links are HTML-escaped in emails
-  - sign in, password reset and “send the link again” give the same answer, in the same time, whether the email is registered or not
+  - sign in, password reset and “send the link again” give the same answer whether the email is registered or not, and the response time does not give it away: sign in always runs one bcrypt check, the other two answer first and send the email in the background
   - **known trade-off:** sign up answers 409 “email already exists”, so it does reveal registered emails. This is kept on purpose for a clear sign-up experience; it is limited by the sign-up rate limit (5 per hour per IP). The stricter option would be to always answer “check your email” and notify the owner instead.
 - **Atomic database updates** – saved places use MongoDB `$push` / `$pull` in one query, so two requests at the same time can't overwrite each other.
 - **Email on a free host** – Render's free plan blocks SMTP ports, so production email goes through Brevo's HTTPS API; locally it can use Gmail SMTP or just print the links to the console. `/health` reports whether email works (details only in the server logs).
@@ -137,7 +137,7 @@ Email is optional: without it, confirmation and password-reset links are printed
 
 ## Tests
 
-**Backend – 34 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
+**Backend – 35 end-to-end tests** (Node's built-in test runner, a real Express app on an in-memory MongoDB, no external database needed):
 
 ```bash
 cd back
